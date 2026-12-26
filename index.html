@@ -80,30 +80,43 @@
     box-shadow: 0 2px 10px rgba(0,60,120,.25);
   }
   #gear:active { transform: scale(.88); background: rgba(255,255,255,.36); }
+  /* bottom sheet: sits in the free space below the face */
   #settings {
-    position: fixed; top: calc(env(safe-area-inset-top, 12px) + 80px); left: 12px;
-    z-index: 8; width: 188px; padding: 10px;
+    position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    z-index: 8; max-width: 440px; margin: 0 auto; padding: 8px 10px 10px;
     background: rgba(255,255,255,.92); border-radius: 16px;
     box-shadow: 0 10px 34px rgba(0,60,120,.3);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    display: flex; flex-direction: column; gap: 6px;
-    max-height: 78vh; max-height: 78dvh; overflow-y: auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;
   }
   #settings.hidden { display: none; }
+  #settings:not(.hidden) ~ #hint { opacity: 0; }
+  .settings-season { grid-column: 1 / -1; }
   .settings-title {
-    font-size: 12px; font-weight: 700; color: #2a3b55;
-    text-transform: uppercase; letter-spacing: .6px; padding: 2px 4px 4px;
+    font-size: 11px; font-weight: 700; color: #2a3b55; line-height: 14px;
+    text-transform: uppercase; letter-spacing: .6px; padding: 0 2px 4px;
   }
+  .settings-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
   #settings button {
     appearance: none; -webkit-appearance: none; border: none; border-radius: 11px;
-    padding: 13px 14px; font-size: 15px; font-weight: 600; text-align: left;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    height: 50px; font: inherit; font-size: 12px; font-weight: 600; line-height: 1;
     background: rgba(120,160,220,.16); color: #21324c; cursor: pointer;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
+  #settings button span { font-size: 19px; }
   #settings button:active { transform: scale(.97); }
-  #settings button.active { background: #4a90e2; color: #fff; }
-  /* --- GUI hidden for now (remove this rule to bring the controls back) --- */
-  #counter, #hint, #mute, #gear, #settings { display: none !important; }
+  #settings button.active { background: #2f76cc; color: #fff; }
+  /* wide screens and sideways phones have less room below the face: use a single row */
+  @media (min-width: 640px) {
+    #settings { max-width: 760px; grid-template-columns: 5fr 3fr 3fr; }
+    .settings-season { grid-column: auto; }
+  }
+  @media (max-height: 600px) {
+    #settings { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); padding: 5px 8px 7px; }
+    .settings-title { padding-bottom: 2px; }
+    #settings button { height: 44px; gap: 3px; }
+  }
 </style>
 </head>
 <body>
@@ -113,20 +126,32 @@
   <button id="mute" aria-label="Toggle sound">🔊</button>
   <button id="gear" aria-label="Season settings">⚙️</button>
   <div id="settings" class="hidden">
-    <div class="settings-title">Season</div>
-    <button data-season="auto">🔄 Auto</button>
-    <button data-season="spring">🌸 Spring</button>
-    <button data-season="summer">☀️ Summer</button>
-    <button data-season="autumn">🍂 Autumn</button>
-    <button data-season="winter">❄️ Winter</button>
-    <div class="settings-title" style="margin-top:8px">Time</div>
-    <button data-time="auto">🔄 Auto</button>
-    <button data-time="day">☀️ Day</button>
-    <button data-time="night">🌙 Night</button>
-    <div class="settings-title" style="margin-top:8px">Hemisphere</div>
-    <button data-hemi="auto">🔄 Auto</button>
-    <button data-hemi="north">⬆️ North</button>
-    <button data-hemi="south">⬇️ South</button>
+    <div class="settings-season">
+      <div class="settings-title">Season</div>
+      <div class="settings-row">
+        <button data-season="auto"><span>🔄</span>Auto</button>
+        <button data-season="spring"><span>🌸</span>Spring</button>
+        <button data-season="summer"><span>☀️</span>Summer</button>
+        <button data-season="autumn"><span>🍂</span>Autumn</button>
+        <button data-season="winter"><span>❄️</span>Winter</button>
+      </div>
+    </div>
+    <div>
+      <div class="settings-title">Time</div>
+      <div class="settings-row">
+        <button data-time="auto"><span>🔄</span>Auto</button>
+        <button data-time="day"><span>☀️</span>Day</button>
+        <button data-time="night"><span>🌙</span>Night</button>
+      </div>
+    </div>
+    <div>
+      <div class="settings-title">Hemisphere</div>
+      <div class="settings-row">
+        <button data-hemi="auto"><span>🔄</span>Auto</button>
+        <button data-hemi="north"><span>⬆️</span>North</button>
+        <button data-hemi="south"><span>⬇️</span>South</button>
+      </div>
+    </div>
   </div>
   <div id="milestone"></div>
   <div id="hint">👆 tap or drag the face!</div>
