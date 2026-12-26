@@ -12,10 +12,11 @@ A low-poly smiley you can poke, fling and tickle. It dresses for the season and 
 - In autumn, leaves bounce off its face, and 100 taps turns it into a jack-o'-lantern.
 - In winter, **press and hold** a present under the tree to hear a carol.
 - **Settings** (the gear) has a Christmas playlist and a wind control. Try holding a present while the playlist is on.
+- **Install it:** Settings has an **Install app** button where the browser allows it. On an iPhone, tap Share, then Add to Home Screen. It works offline too.
 
 The season and time of day come from your device. To pick them yourself, add them to the link:
 `?season=spring|summer|autumn|winter` and `&time=day|night`.
 
 ## How it's built
 
-One `index.html` with no build step. [Three.js](https://threejs.org) r128 loads from cdnjs. All models are built in code, and all sound is synthesized with the Web Audio API.
+One `index.html` with no build step. `manifest.webmanifest`, `sw.js` and `icons/` are only there so it can be installed and opened offline. [Three.js](https://threejs.org) r128 loads from cdnjs. All models are built in code, and all sound is synthesized with the Web Audio API.

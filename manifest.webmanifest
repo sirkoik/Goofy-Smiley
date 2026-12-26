@@ -1,0 +1,17 @@
+{
+  "name": "Goofy Smiley",
+  "short_name": "Goofy Smiley",
+  "description": "A low-poly smiley you can poke, fling and tickle. It dresses for the season and keeps your local time of day.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#6fc9f0",
+  "theme_color": "#6fc9f0",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
