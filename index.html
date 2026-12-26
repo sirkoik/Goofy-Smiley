@@ -24,6 +24,11 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;   /* long presses open presents */
   }
   #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; height: 100dvh; z-index: 0; }
+  /* As an installed app, an iPhone starts the page one status bar short, with a blank strip at the bottom. It only gives it
+     the whole screen if the page itself is that tall, and 100vh is the one height that says so. (WebKit bugs 301108, 313800) */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body, #scene { height: 100vh; }
+  }
   #hint {
     position: fixed; left: 0; right: 0; bottom: 8%;
     text-align: center; color: #fff; font-size: clamp(18px, 4.5vw, 26px);
@@ -133,9 +138,10 @@
     .music-now { font-size: 13px; }
     #settings #play-all { padding: 0 9px; font-size: 12px; }
     #settings #music-back { width: 32px; }
+    #settings #install { padding: 0 13px; font-size: 12px; }
   }
-  #settings #install { position: absolute; top: 4px; right: 10px; height: 21px; padding: 0 10px; border-radius: 99px; font-size: 11px; background: #2f76cc; color: #fff; }
-  #settings #install::after { content: ''; position: absolute; inset: -9px -8px -7px; }   /* a finger-sized target */
+  /* sits across the panel's top edge, so it can be big without making the panel taller */
+  #settings #install { position: absolute; top: -18px; right: 12px; height: 40px; padding: 0 18px; border-radius: 99px; font-size: 14px; background: #2f76cc; color: #fff; box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(0,60,120,.35); }
   #settings #install[hidden], #settings.music #install { display: none; }
   #settings.playing canvas { animation: cd-spin 2.8s linear infinite; }
   @keyframes cd-spin { to { transform: rotate(360deg); } }
@@ -152,7 +158,7 @@
     #settings { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); padding: 5px 8px 7px; }
     .settings-title { padding-bottom: 2px; }
     #settings button { height: 44px; gap: 3px; }
-    #settings #install { top: 2px; height: 17px; font-size: 10px; }
+    #settings #install { top: -21px; height: 38px; }
     .music-head { padding-bottom: 5px; }
     .music-head canvas { width: 44px; height: 44px; }
     #settings .song { height: 32px; font-size: 11px; }
