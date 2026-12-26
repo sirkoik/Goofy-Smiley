@@ -20,6 +20,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;   /* long presses open presents */
   }
   #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; height: 100dvh; z-index: 0; }
   #hint {
@@ -87,9 +88,12 @@
     background: rgba(255,255,255,.92); border-radius: 16px;
     box-shadow: 0 10px 34px rgba(0,60,120,.3);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;
   }
   #settings.hidden { display: none; }
+  .page { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .page-music, #settings.music .page-main { display: none; }
+  #settings.music .page-music { display: block; }
+  .settings-extra { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 4fr; gap: 6px 12px; }
   #settings:not(.hidden) ~ #hint { opacity: 0; }
   .settings-season { grid-column: 1 / -1; }
   .settings-title {
@@ -107,15 +111,46 @@
   #settings button span { font-size: 19px; }
   #settings button:active { transform: scale(.97); }
   #settings button.active { background: #2f76cc; color: #fff; }
+  #settings #open-music { width: 100%; flex-direction: row; gap: 7px; padding: 0 8px; }
+  #open-music b { font-weight: 600; line-height: 1.15; text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #open-music canvas { width: 34px; height: 34px; flex: none; }
+  .music-head { display: flex; align-items: center; gap: 9px; padding-bottom: 6px; }
+  .music-head canvas { width: 50px; height: 50px; flex: none; }
+  .music-now { flex: 1; min-width: 0; color: #21324c; font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .music-now small { display: block; font-size: 12px; font-weight: 500; color: #4a5c79; margin-top: 2px; }
+  #settings #music-back { width: 40px; height: 44px; flex: none; font-size: 22px; }
+  #settings #play-all { flex: none; flex-direction: row; height: 44px; padding: 0 13px; font-size: 13px; background: #c22b3a; color: #fff; }
+  .songs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  #settings .song { flex-direction: row; justify-content: flex-start; gap: 7px; height: 34px; padding: 0 9px; text-align: left; line-height: 1.1; }
+  #settings .song i { font-style: normal; font-size: 11px; opacity: .6; min-width: 13px; text-align: right; }
+  #settings .song.active { background: #12804a; }
+  @media (max-width: 359px) {
+    .settings-extra { grid-template-columns: 5fr 3fr; }
+    .settings-extra .settings-row { gap: 3px; }
+    #settings .settings-extra button { font-size: 11px; }
+    #settings #open-music { gap: 5px; padding: 0 5px; }
+    .music-now { font-size: 13px; }
+    #settings #play-all { padding: 0 9px; font-size: 12px; }
+    #settings #music-back { width: 32px; }
+  }
+  #settings.playing canvas { animation: cd-spin 2.8s linear infinite; }
+  @keyframes cd-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #settings.playing canvas { animation: none; } }
   /* wide screens and sideways phones have less room below the face: use a single row */
   @media (min-width: 640px) {
-    #settings { max-width: 760px; grid-template-columns: 5fr 3fr 3fr; }
+    #settings { max-width: 760px; }
+    .page { grid-template-columns: 5fr 3fr 3fr; }
     .settings-season { grid-column: auto; }
+    .settings-extra { grid-template-columns: 5fr 6fr; }
+    .songs { grid-template-columns: repeat(5, 1fr); }
   }
   @media (max-height: 600px) {
     #settings { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); padding: 5px 8px 7px; }
     .settings-title { padding-bottom: 2px; }
     #settings button { height: 44px; gap: 3px; }
+    .music-head { padding-bottom: 5px; }
+    .music-head canvas { width: 44px; height: 44px; }
+    #settings .song { height: 32px; font-size: 11px; }
   }
 </style>
 </head>
@@ -126,6 +161,7 @@
   <button id="mute" aria-label="Toggle sound">🔊</button>
   <button id="gear" aria-label="Season settings">⚙️</button>
   <div id="settings" class="hidden">
+    <div class="page page-main">
     <div class="settings-season">
       <div class="settings-title">Season</div>
       <div class="settings-row">
@@ -151,6 +187,31 @@
         <button data-hemi="north"><span>⬆️</span>North</button>
         <button data-hemi="south"><span>⬇️</span>South</button>
       </div>
+    </div>
+    <div class="settings-extra">
+      <div>
+        <div class="settings-title">Wind</div>
+        <div class="settings-row">
+          <button data-wind="off"><span>🚫</span>Off</button>
+          <button data-wind="gentle"><span>🍃</span>Gentle</button>
+          <button data-wind="breezy"><span>🌬️</span>Breezy</button>
+          <button data-wind="gusty"><span>💨</span>Gusty</button>
+        </div>
+      </div>
+      <div>
+        <div class="settings-title">Music</div>
+        <button id="open-music"><canvas width="102" height="102"></canvas><b>Christmas songs</b></button>
+      </div>
+    </div>
+    </div>
+    <div class="page-music">
+      <div class="music-head">
+        <button id="music-back" aria-label="Back to settings">‹</button>
+        <canvas width="162" height="162"></canvas>
+        <div class="music-now">Christmas songs<small>Tap one to play it</small></div>
+        <button id="play-all">▶ Play all</button>
+      </div>
+      <div class="songs"></div>
     </div>
   </div>
   <div id="milestone"></div>
@@ -197,10 +258,47 @@
       }
       return geo;
     }
+    // ---- wind: every poke, spin and fling sends a gust out from the face ----
+    // Each tree (or patch of flowers) is a springy point that the gust reaches in turn, bends over, and lets swing back.
+    const WIND_MAX = 24, WIND = { winter: [], spring: [], summer: [], autumn: [] }, gusts = [], _w = { x: 0, z: 0 };
+    const windPoint = (x, z, freq) => ({ x, z, freq, bx: 0, bz: 0, vx: 0, vz: 0 });
+    const gustU = { uBend: { value: Array.from({ length: WIND_MAX }, () => new THREE.Vector2()) }, uFlutter: { value: 0 } };
+    // the push at a spot on the ground: sideways and/or outward from where the gust began, later the further away it is
+    function windAt(x, z, now) {
+      _w.x = _w.z = 0;
+      for (const g of gusts) {
+        const dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz), t = (now - g.t0 - d / 24) / g.len;
+        if (t <= 0 || t >= 1) continue;
+        const e = g.power * Math.pow(Math.sin(t * Math.PI), 2) / (1 + d * 0.02);
+        _w.x += e * (g.side + g.out * dx / (Math.abs(dx) + Math.abs(dz) * 0.2 + 0.4)); _w.z += e * g.out * 0.5 * dz / (d + 0.1);
+      }
+      const l = Math.hypot(_w.x, _w.z); if (l > 0.26) { _w.x *= 0.26 / l; _w.z *= 0.26 / l; }   // frantic tapping can't flatten anything
+      return _w;
+    }
+    function swing(p, dt, now) {
+      const w = windAt(p.x, p.z, now), k = p.freq * p.freq, c = 0.28 * p.freq;
+      p.vx += ((w.x * 1.25 - p.bx) * k - p.vx * c) * dt; p.vz += ((w.z * 1.25 - p.bz) * k - p.vz * c) * dt;
+      p.bx += p.vx * dt; p.bz += p.vz * dt;
+    }
+    // bends a merged mesh on the graphics chip: the higher up a tree, the further it leans (its shadow too)
+    function windy(mesh) {
+      const bend = m => { m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, gustU);
+        sh.vertexShader = 'attribute vec2 flex;\nuniform vec2 uBend[' + WIND_MAX + '];\nuniform float uFlutter;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec2 lean = uBend[int(flex.x + 0.5)] * flex.y; float leanL = length(lean);
+          lean += leanL * 0.13 * vec2(sin(uFlutter * 13.0 + position.y * 5.0 + position.x * 3.0), cos(uFlutter * 11.0 + position.z * 4.0 + position.y * 3.0));
+          transformed.xz += lean; transformed.y -= leanL * leanL * 0.3;`);
+      }; return m; };
+      mesh.material = bend(propMat.clone()); mesh.customDepthMaterial = bend(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+      return mesh;
+    }
     // collects many little shapes into one mesh (one draw call), each facet very slightly different
     function kit() {
+      let root = null; const F = [];
       const P = [], C = [], col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       return {
+        // what's added next grows from the ground at y0, h tall, and bends with this wind point (null: it stands firm)
+        root(list, p, y0, h, give) { if (list && !list.includes(p)) list.push(p); root = list && { i: list.indexOf(p), y0, h, give: h * give }; return this; },
         add(geo, color, x, y, z, o) {
           o = o || {};
           const g = geo.index ? geo.toNonIndexed() : geo.clone(), s = o.s == null ? 1 : o.s;
@@ -212,6 +310,7 @@
           for (let i = 0; i < a.length; i += 9) {
             col.set(color).multiplyScalar(1 - srnd(0, vary));
             for (let k = 0; k < 9; k++) P.push(a[i + k]);
+            for (let k = 1; k < 9; k += 3) F.push(root ? root.i : 0, root ? root.give * Math.pow(Math.min(1.2, Math.max(0, (a[i + k] - root.y0) / root.h)), 1.6) : 0);
             for (let k = 0; k < 3; k++) C.push(col.r, col.g, col.b);
           }
           return this;
@@ -220,7 +319,7 @@
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
           g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-          g.computeVertexNormals();
+          g.computeVertexNormals(); if (F.some(w => w)) g.setAttribute('flex', new THREE.Float32BufferAttribute(F, 2));
           const m = new THREE.Mesh(g, mat || propMat);
           m.castShadow = cast !== false; m.receiveShadow = !mat;
           return m;
@@ -480,25 +579,48 @@
         new THREE.MeshBasicMaterial({ color: confettiColors[i % confettiColors.length], side: THREE.DoubleSide })
       );
       m.visible = false;
-      m.userData = { vel: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 };
+      m.userData = { vel: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0, paper: m.material, halo: null, size: 1, g: 12, drag: 0 };
       scene.add(m);
       confetti.push(m);
     }
-    function burstConfetti(n) {
+    const XMAS = [];                       // little Christmas shapes, made further down: { geo, star }
+    let xmasBag = [];                      // dealt out like cards, so there's always an even mix
+    const nextShape = () => { if (!xmasBag.length) xmasBag = XMAS.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(k => k[1]); return xmasBag.pop(); };
+    // turn a piece into a Christmas shape of this size, or (size 0) into paper, or a maple leaf in fall
+    function dress(m, size) {
+      const u = m.userData, kind = size && nextShape();
+      u.g = 12; u.drag = 0; u.size = size || 1; m.scale.setScalar(u.size);
+      if (kind) {
+        m.geometry = kind.geo; m.material = noteMat;
+        m.rotation.set(rnd(-0.4, 0.4), rnd(-0.6, 0.6), rnd(-0.6, 0.6)); u.spin.set(rnd(-0.5, 0.5), rnd(-1.2, 1.2), rnd(-3, 3));   // keep facing us, so you can tell what it is
+        if (kind.star && !u.halo) { u.halo = glowSprite(0xffc940, 2.3, 0.9); u.halo.material.blending = THREE.NormalBlending; u.halo.position.z = -0.1; m.add(u.halo); }
+      } else {
+        m.geometry = season === 'autumn' ? confettiLeafGeo : CONFETTI_GEOS[(Math.random() * CONFETTI_GEOS.length) | 0];
+        m.material = u.paper; u.paper.color.setHex(confettiColors[(Math.random() * confettiColors.length) | 0]);
+        u.spin.set(Math.random() * 10, Math.random() * 10, Math.random() * 10);
+      }
+      if (u.halo) u.halo.visible = !!(kind && kind.star);
+      m.visible = true;
+    }
+    function burstConfetti(n, from) {
       let spawned = 0;
-      const geo = season === 'autumn' ? confettiLeafGeo : null;   // maple leaves in fall, mixed paper otherwise
       for (const m of confetti) {
         if (spawned >= n) break;
         if (m.userData.life > 0) continue;
-        m.geometry = geo || CONFETTI_GEOS[(Math.random() * CONFETTI_GEOS.length) | 0];
-        m.material.color.setHex(confettiColors[(Math.random() * confettiColors.length) | 0]);
+        dress(m, season === 'winter' ? (from ? 0.26 : rnd(0.36, 0.46)) : 0);
         m.position.set((Math.random() - 0.5) * 1.5, 0.5 + Math.random(), 2.3);
         m.userData.vel.set((Math.random() - 0.5) * 6, 4 + Math.random() * 4, (Math.random() - 0.5) * 3);
-        m.userData.spin.set(Math.random() * 10, Math.random() * 10, Math.random() * 10);
+        if (from) { m.position.copy(from); m.userData.vel.set((Math.random() - 0.5) * 2.6, 2.6 + Math.random() * 2, 0.3 + Math.random()); }
         m.userData.life = 1.4 + Math.random() * 0.6;
-        m.visible = true;
         spawned++;
       }
+    }
+    // one piece left hanging in the air behind the rocket, drifting down
+    function dropConfetti(p, dir) {
+      const m = confetti.find(c => c.userData.life <= 0); if (!m) return;
+      dress(m, rnd(0.3, 0.46)); const u = m.userData;
+      m.position.set(p.x + rnd(-0.2, 0.2), p.y, p.z + rnd(-0.1, 0.1)); u.vel.set(rnd(-0.9, 0.9), rnd(-0.6, 0.6), rnd(-0.2, 0.5)).addScaledVector(dir, -1.4);
+      u.g = 1.7; u.drag = 1.1; u.life = rnd(2.4, 3.4);
     }
 
     // ---- balloons ----
@@ -792,7 +914,7 @@
     const clouds = [], cloudMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, transparent: true, opacity: 0.94, fog: false, emissive: 0xffffff, emissiveIntensity: 0.3 });
     [[-0.75, 0.62, 1.0], [0.62, 0.8, 0.8], [0.1, 0.52, 0.7], [-1.7, 0.84, 1.1], [1.6, 0.6, 1.15]].forEach(([nx, ny, s], i) => {
       const k = kit(); [[0, 0, 1], [-1.15, -0.18, 0.72], [1.2, -0.12, 0.8], [0.45, 0.42, 0.74], [-2.0, -0.35, 0.42], [2.05, -0.36, 0.46]].forEach(([x, y, r]) => k.add(jitter(ico(r, 1), 0.1), 0xffffff, x, y, 0, { sy: 0.72, sx: 1, sz: 0.8, vary: 0.05 }));
-      const m = k.mesh(cloudMat, false); m.userData = { nx, ny, s, drift: 0.004 + i * 0.0012 }; m.receiveShadow = false; scene.add(m); clouds.push(m);
+      const m = k.mesh(cloudMat, false); m.userData = { nx, ny, s, drift: 0.004 + i * 0.0012, wind: windPoint(0, -12, 2) }; m.receiveShadow = false; scene.add(m); clouds.push(m);
     });
 
     // --- trees and props, by season ---
@@ -850,36 +972,40 @@
     const scenery = { winter: new THREE.Group(), spring: new THREE.Group(), summer: new THREE.Group(), autumn: new THREE.Group() };
     for (const s in scenery) { scenery[s].position.y = GROUND_Y; scenery[s].visible = false; scene.add(scenery[s]); }
     const SPOTS = [[-3.4, -5.5, 1.0], [3.6, -7.5, 1.25], [-4.9, -9, 1.45], [5.4, -4.6, 1.05], [-6.9, -5, 1.2], [7.6, -8.5, 1.5], [-8.6, -11, 1.7], [-1.7, -14, 1.3], [1.9, -15, 1.45], [9.6, -5.5, 1.25], [10.8, -12, 1.7], [-10.8, -6.5, 1.35], [-12.6, -13, 1.8], [13.6, -8, 1.5], [4.6, -16, 1.5], [-5.6, -17, 1.6]];
+    // big trees swing slower than small ones, and no two quite alike
+    const treeWind = (x, z, s, i) => windPoint(x, z, 5.6 / Math.sqrt(s) * (0.92 + (i * 0.37 % 1) * 0.16));
     {
       const k = kit();
-      SPOTS.forEach(([x, z, s], i) => addPine(k, x, onGround(x, z), z, s, i % 3 ? 0x2f7d63 : 0x3a8f72, 0.62, i));
+      SPOTS.forEach(([x, z, s], i) => { const y = onGround(x, z); k.root(WIND.winter, treeWind(x, z, s, i), y, 2.3 * s, 1); addPine(k, x, y, z, s, i % 3 ? 0x2f7d63 : 0x3a8f72, 0.62, i); }); k.root(null);
       [[-2.2, 6.2, 0.55], [2.5, 7.4, 0.6], [-5.2, 1.4, 0.8], [6.8, 0.6, 0.9], [-3.6, -1.6, 0.6]].forEach(([x, z, r]) => k.add(jitter(ico(r, 1), r * 0.16), 0xd2dff2, x, onGround(x, z) - r * 0.1, z, { sy: 0.34, sx: 1.5, sz: 1, vary: 0.05 }));
-      scenery.winter.add(k.mesh());
+      scenery.winter.add(windy(k.mesh()));
     }
     {
       const k = kit();
-      SPOTS.forEach(([x, z, s], i) => { if (i % 3 !== 2) addPuffTree(k, x, onGround(x, z), z, s * 0.95, i % 2 ? [0xffb3cf, 0xffc6dc, 0xff9dc0] : [0xffd6e6, 0xffbcd5, 0xffffff], 0x8a6044); else addPuffTree(k, x, onGround(x, z), z, s * 0.85, [0x7cc864, 0x93d873, 0x6ab858], 0x8a6044); });
+      SPOTS.forEach(([x, z, s], i) => { k.root(WIND.spring, treeWind(x, z, s, i), onGround(x, z), 2.7 * s, 1); if (i % 3 !== 2) addPuffTree(k, x, onGround(x, z), z, s * 0.95, i % 2 ? [0xffb3cf, 0xffc6dc, 0xff9dc0] : [0xffd6e6, 0xffbcd5, 0xffffff], 0x8a6044); else addPuffTree(k, x, onGround(x, z), z, s * 0.85, [0x7cc864, 0x93d873, 0x6ab858], 0x8a6044); });
+      // flowers and grass bend in patches
+      const patches = {}, patch = (x, z) => { const a = Math.max(-2, Math.min(1, Math.floor(x / 4.5))), b = z < 0 ? 0 : 1, q = a + ',' + b; return patches[q] || (patches[q] = windPoint(a * 4.5 + 2.25, b ? 4.2 : -4.2, 7 + (a + 2) * 0.35 + b * 0.5)); };
       for (let i = 0; i < 64; i++) {                               // flowers through the meadow
         const x = srnd(-9, 9), z = srnd(-8, 8.5); if (Math.hypot(x, z) < 1.7) continue;
-        const y = onGround(x, z), s = srnd(0.1, 0.17), h = srnd(0.16, 0.34);
+        const y = onGround(x, z), s = srnd(0.1, 0.17), h = srnd(0.16, 0.34); k.root(WIND.spring, patch(x, z), y, h, 2.2);
         k.add(new THREE.CylinderGeometry(0.014, 0.018, h, 4), 0x4b9c46, x, y + h / 2, z); addFlower(k, FLOWER_COLS[i % 8], x, y + h, z, s, { rx: srnd(-0.8, -0.3), ry: srnd(-0.5, 0.5), n: 5 });
       }
-      for (let i = 0; i < 90; i++) { const x = srnd(-9, 9), z = srnd(-9, 9), y = onGround(x, z); for (let j = 0; j < 3; j++) k.add(new THREE.ConeGeometry(0.03, srnd(0.14, 0.28), 3), 0x6bbd52, x + srnd(-0.09, 0.09), y + 0.09, z, { rz: srnd(-0.4, 0.4), rx: srnd(-0.3, 0.3), vary: 0.2 }); }
-      scenery.spring.add(k.mesh());
+      for (let i = 0; i < 90; i++) { const x = srnd(-9, 9), z = srnd(-9, 9), y = onGround(x, z); k.root(WIND.spring, patch(x, z), y, 0.25, 2.2); for (let j = 0; j < 3; j++) k.add(new THREE.ConeGeometry(0.03, srnd(0.14, 0.28), 3), 0x6bbd52, x + srnd(-0.09, 0.09), y + 0.09, z, { rz: srnd(-0.4, 0.4), rx: srnd(-0.3, 0.3), vary: 0.2 }); }
+      scenery.spring.add(windy(k.mesh()));
     }
     {
       const k = kit();
-      [[-4.1, -4.6, 1.25, 1], [4.9, -5.6, 1.4, -1], [-7.2, -3.4, 1.5, 1], [8.6, -4.2, 1.6, -1], [10.6, -6.4, 1.3, -1]].forEach(([x, z, s, l]) => addPalm(k, x, onGround(x, z), z, s, l));
+      [[-4.1, -4.6, 1.25, 1], [4.9, -5.6, 1.4, -1], [-7.2, -3.4, 1.5, 1], [8.6, -4.2, 1.6, -1], [10.6, -6.4, 1.3, -1]].forEach(([x, z, s, l], i) => { const y = onGround(x, z); k.root(WIND.summer, treeWind(x, z, s, i), y, 3 * s, 1.15); addPalm(k, x, y, z, s, l); }); k.root(null);
       [[-1.9, 5.6, 0.16], [2.1, 6.6, 0.2], [-5.4, 0.8, 0.4], [6.2, 1.2, 0.36], [-6.1, 1.4, 0.24]].forEach(([x, z, r]) => k.add(jitter(ico(r, 1), r * 0.3), 0xc9b48b, x, onGround(x, z) + r * 0.2, z, { sy: 0.7, sx: 1.2, sz: 1 }));
-      scenery.summer.add(k.mesh());
+      scenery.summer.add(windy(k.mesh()));
     }
     {
       const k = kit(), C = [[0xe2662b, 0xf08a35, 0xd04f28], [0xf0a030, 0xf7bd45, 0xe58a28], [0xc23b2c, 0xdb5531, 0xa93228]];
-      SPOTS.forEach(([x, z, s], i) => addPuffTree(k, x, onGround(x, z), z, s, C[i % 3], 0x6e4a33));
+      SPOTS.forEach(([x, z, s], i) => { const y = onGround(x, z); k.root(WIND.autumn, treeWind(x, z, s, i), y, 2.8 * s, 1); addPuffTree(k, x, y, z, s, C[i % 3], 0x6e4a33); }); k.root(null);
       const flat = new THREE.ShapeGeometry(makeLeafShape()); flat.rotateX(-Math.PI / 2);
       const cols = [0xd35400, 0xe67e22, 0xc0392b, 0xf1b52c, 0xa65a2a];
       for (let i = 0; i < 120; i++) { const x = srnd(-9, 9), z = srnd(-9, 9); k.add(flat, cols[i % 5], x, onGround(x, z) + 0.12, z, { s: srnd(0.1, 0.17), ry: srnd(0, 6.28), rx: srnd(-0.2, 0.2), rz: srnd(-0.2, 0.2), vary: 0.15 }); }
-      scenery.autumn.add(k.mesh());
+      scenery.autumn.add(windy(k.mesh()));
     }
     // the sea (summer)
     const seaGeo = new THREE.PlaneGeometry(120, 40, 60, 20); seaGeo.rotateX(-Math.PI / 2);
@@ -888,29 +1014,122 @@
     const seaBase = Float32Array.from(seaGeo.attributes.position.array);
 
     // --- hero props: one standing either side of the face, down on the ground in front ---
-    function sway(k) { const g = new THREE.Group(); g.add(k); return g; }
+    // `flex` is how much of the wind it feels: a hay bale barely stirs, flowers bow right over
+    function sway(k, flex) { const g = new THREE.Group(), b = new THREE.Group(); b.matrixAutoUpdate = false; if (k) b.add(k); g.add(b); g.userData.top = b; g.userData.flex = flex; g.userData.wind = windPoint(0, 0, 6.4); return g; }
     const starShape = (R, r) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? r : R; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return s; };
     const treeLights = { pts: null, base: [], glow: null };
+    const gifts = [], songNotes = [];
+    const noteMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
+    // the light inside a present: red, gold and green rays fanning up out of the box, and a soft halo round them.
+    // It is painted rather than added as light, so it shows up on bright snow as well as at night.
+    const GLOW = [0xe8202f, 0xffc42e, 0x12a150].map(c => new THREE.Color(c));
+    const rayMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    function makeGlow(w, top) {
+      const g = new THREE.Group();
+      const fan = (colors, spread, gap, len, strong, z) => {
+        const P = [], C = [], n = colors.length;
+        colors.forEach((c, i) => {
+          const at = (t, r) => { const a = (t - 0.5) * spread, x = (t - 0.5) * w * 0.86; return [x + Math.sin(a) * r, Math.cos(a) * r, 0]; }, q = GLOW[c];
+          const l = (i + gap) / n, m = (i + 0.5) / n, r = (i + 1 - gap) / n, tall = len * (0.86 + 0.14 * Math.cos((m - 0.5) * Math.PI));
+          [[l, 0], [r, 0], [r, 0.45], [l, 0], [r, 0.45], [l, 0.45], [l, 0.45], [r, 0.45], [r, 1], [l, 0.45], [r, 1], [l, 1]].forEach(([t, k]) => { P.push(...at(t, k * tall)); C.push(q.r, q.g, q.b, k === 0 ? strong : k < 1 ? strong * 0.72 : 0); });
+        });
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
+        const mesh = new THREE.Mesh(geo, rayMat); mesh.position.z = z; mesh.renderOrder = z > 0 ? 2 : 1; g.add(mesh); return mesh;
+      };
+      const back = fan([2, 1, 0, 2, 0, 1, 2], 2, 0.04, 1.35, 0.6, -w * 0.2), front = fan([0, 2, 1, 0, 2], 1.15, 0.12, 1.2, 0.95, w * 0.12);
+      const core = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.88, w * 0.88), new THREE.MeshBasicMaterial({ color: 0xfff1b8, fog: false })); core.rotation.x = -Math.PI / 2;
+      const halo = glowSprite(0xffffff, 1, 0.95); halo.material.blending = THREE.NormalBlending; halo.position.set(0, 0.25, -w * 0.3);
+      g.add(core, halo); g.position.y = top + 0.014; g.visible = false; g.userData = { back, front, halo };
+      return g;
+    }
+    function makeSongNote(color) {
+      return kit().add(ico(0.075, 0), color, 0, 0, 0, { sx: 1.25, sy: 0.9, rz: 0.4 }).add(new THREE.BoxGeometry(0.026, 0.26, 0.026), color, 0.07, 0.13, 0)
+        .add(new THREE.BoxGeometry(0.13, 0.05, 0.026), color, 0.12, 0.23, 0, { rz: -0.5 }).mesh(noteMat, false);
+    }
+    // paint the light into a model's colors (from above and in front), so it stays bright at night
+    function litMesh(k) {
+      const m = k.mesh(noteMat, false), n = m.geometry.attributes.normal, c = m.geometry.attributes.color;
+      for (let i = 0; i < c.count; i++) { const l = 0.66 + 0.4 * Math.max(0, n.getX(i) * 0.3 + n.getY(i) * 0.6 + n.getZ(i) * 0.74); c.setXYZ(i, Math.min(1, c.getX(i) * l), Math.min(1, c.getY(i) * l), Math.min(1, c.getZ(i) * l)); }
+      return m;
+    }
+    // ---- Christmas confetti: each shape is about 1 unit tall ----
+    (() => {
+      const seed = _seed, T = Math.PI / 2, W = 0xffffff, R = 0xe0283a, box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (r, h, n) => new THREE.CylinderGeometry(r, r, h, n || 9), cone = (r, h, n) => new THREE.ConeGeometry(r, h, n || 8);
+      const rod = (k, x0, y0, x1, y1, r, c, z) => k.add(cyl(r, Math.hypot(x1 - x0, y1 - y0) * 1.12, 6), c, (x0 + x1) / 2, (y0 + y1) / 2, z || 0, { rz: Math.atan2(x0 - x1, y1 - y0) });
+      const done = (k, star) => XMAS.push({ geo: litMesh(k).geometry, star });
+      // gingerbread man, iced on both sides
+      let k = kit(); const G = 0xb9692c, dot = (r, d, c, x, y, o) => k.add(cyl(r, d, 8), c, x, y, 0, Object.assign({ rx: T }, o));
+      dot(0.21, 0.12, G, 0, 0.29); dot(0.19, 0.12, G, 0, -0.03, { sz: 1.25, sx: 0.95 });
+      [-1, 1].forEach(q => {
+        k.add(box(0.24, 0.14, 0.12), G, q * 0.24, 0.08, 0, { rz: q * 0.3 }); dot(0.09, 0.12, G, q * 0.36, 0.12); k.add(box(0.15, 0.26, 0.12), G, q * 0.11, -0.3, 0, { rz: q * 0.12 }); dot(0.1, 0.12, G, q * 0.13, -0.42);
+        dot(0.032, 0.16, W, q * 0.075, 0.33); k.add(box(0.035, 0.15, 0.15), W, q * 0.29, 0.1, 0, { rz: q * 0.3 }); k.add(box(0.16, 0.035, 0.15), W, q * 0.12, -0.35, 0, { rz: q * 0.12 });
+        k.add(box(0.07, 0.025, 0.16), W, q * 0.035, 0.225, 0, { rz: q * 0.35 });
+      });
+      dot(0.036, 0.16, R, 0, 0.09); dot(0.036, 0.16, 0x17a052, 0, -0.03); done(k);
+      // candy cane
+      k = kit(); for (let i = 0; i < 6; i++) rod(k, 0.17, -0.5 + i * 0.12, 0.17, -0.38 + i * 0.12, 0.075, i % 2 ? W : R);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * 3.5, b = (i + 1) / 7 * 3.5; rod(k, -0.05 + Math.cos(a) * 0.22, 0.22 + Math.sin(a) * 0.22, -0.05 + Math.cos(b) * 0.22, 0.22 + Math.sin(b) * 0.22, 0.075, i % 2 ? W : R); } done(k);
+      // Santa hat
+      k = kit().add(cone(0.36, 0.62, 9), R, -0.03, 0.08, 0, { rz: -0.12 }).add(cone(0.2, 0.44, 8), R, 0.15, 0.3, 0, { rz: -1.05 }).add(cyl(0.42, 0.17, 10), W, -0.05, -0.24).add(ico(0.12, 1), W, 0.36, 0.2); done(k);
+      // snowman
+      k = kit().add(ico(0.27, 1), W, 0, -0.27).add(ico(0.2, 1), W, 0, 0.05).add(ico(0.155, 1), W, 0, 0.28).add(cyl(0.18, 0.035), 0x22242c, 0, 0.4).add(cyl(0.12, 0.17), 0x22242c, 0, 0.49).add(cyl(0.126, 0.04), R, 0, 0.43)
+        .add(cone(0.035, 0.18, 6), 0xff8a24, 0.03, 0.28, 0.2, { rx: T, rz: -0.3 }).add(cyl(0.16, 0.065), 0x17a052, 0, 0.17).add(box(0.07, 0.2, 0.04), 0x17a052, 0.09, 0.07, 0.17);
+      [-1, 1].forEach(q => { k.add(ico(0.026, 0), 0x22242c, q * 0.06, 0.32, 0.14); rod(k, q * 0.16, 0.05, q * 0.4, 0.2, 0.018, 0x7a4a26); }); [-0.2, -0.32].forEach(y => k.add(ico(0.03, 0), 0x22242c, 0, y, 0.26)); done(k);
+      // bow
+      k = kit(); [-1, 1].forEach(q => { k.add(cone(0.24, 0.42, 7), 0x17a052, q * 0.24, 0.08, 0, { rz: q * T, sz: 0.55 }); k.add(box(0.13, 0.4, 0.05), 0x128a45, q * 0.13, -0.2, -0.03, { rz: q * 0.42 }); }); k.add(ico(0.12, 1), 0xffcf3a, 0, 0.07, 0.03); done(k);
+      // peppermint, with the ends of its wrapper
+      k = kit(); for (let i = 0; i < 10; i++) k.add(new THREE.CylinderGeometry(0.3, 0.3, 0.15, 2, 1, false, i * Math.PI / 5, Math.PI / 5), i % 2 ? W : R, 0, 0, 0, { rx: T });
+      [-1, 1].forEach(q => k.add(cone(0.2, 0.28, 6), 0xcfeeff, q * 0.41, 0, 0, { rz: q * T, sz: 0.5 })); dot(0.07, 0.17, W, 0, 0); done(k);
+      // glowing star
+      k = kit().add(new THREE.ExtrudeGeometry(starShape(0.46, 0.2), { depth: 0.12, bevelEnabled: false }), 0xffd22e, 0, 0, -0.06).add(new THREE.ExtrudeGeometry(starShape(0.28, 0.12), { depth: 0.18, bevelEnabled: false }), 0xfff2a8, 0, 0, -0.09); done(k, true);
+      // sled
+      k = kit(); const run = [[-0.48, -0.24], [0.2, -0.24], [0.38, -0.19], [0.48, -0.05], [0.44, 0.1], [0.33, 0.12]];
+      [-0.17, 0.17].forEach(z => { for (let i = 1; i < run.length; i++) rod(k, ...run[i - 1], ...run[i], 0.032, 0xe0a020, z); [-0.3, 0.1].forEach(x => rod(k, x, -0.24, x, 0, 0.028, 0xe0a020, z)); });
+      [-0.15, 0, 0.15].forEach(z => k.add(box(0.74, 0.06, 0.12), R, -0.1, 0.02, z)); k.add(box(0.26, 0.24, 0.24), 0x17a052, -0.18, 0.17, 0).add(box(0.06, 0.25, 0.25), 0xffe08a, -0.18, 0.17, 0).add(ico(0.06, 0), 0xffe08a, -0.18, 0.32, 0); done(k);
+      _seed = seed;
+    })();
+    // ---- the rocket: candy stripes, a Santa hat for a nose, green fins ----
+    function makeRocket() {
+      const seed = _seed, g = new THREE.Group(), k = kit(), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 12), R = 0xe0283a;
+      for (let i = 0; i < 7; i++) k.add(cyl(0.2 - Math.max(0, i - 4) * 0.008, 0.2 - Math.max(0, i - 5) * 0.008, 0.1), i % 2 ? R : 0xffffff, 0, -0.3 + i * 0.1, 0, { vary: 0.04 });
+      k.add(cyl(0.235, 0.235, 0.09), 0xffffff, 0, 0.38, 0).add(new THREE.ConeGeometry(0.2, 0.4, 12), R, 0, 0.6, 0).add(ico(0.075, 1), 0xffffff, 0, 0.82, 0).add(cyl(0.12, 0.17, 0.1), 0xe0a020, 0, -0.4, 0);
+      const fin = new THREE.Shape(); [[0, 0.2], [0.24, -0.08], [0.26, -0.3], [0, -0.14]].forEach(([x, y], i) => fin[i ? 'lineTo' : 'moveTo'](x, y)); fin.closePath();
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.35, o = new THREE.Matrix4().makeRotationY(a); k.add(new THREE.ExtrudeGeometry(fin, { depth: 0.05, bevelEnabled: false }), 0x17a052, 0.17, -0.2, -0.025, { parent: o }); }
+      k.add(cyl(0.115, 0.115, 0.05), 0xffcf3a, 0, 0.12, 0.185, { rx: Math.PI / 2 }).add(cyl(0.08, 0.08, 0.06), 0x9fe0ff, 0, 0.12, 0.19, { rx: Math.PI / 2 });
+      const fire = kit().add(new THREE.ConeGeometry(0.15, 0.55, 8), 0xff8a1e, 0, -0.27, 0, { rz: Math.PI }).add(new THREE.ConeGeometry(0.085, 0.36, 7), 0xfff0a0, 0, -0.18, 0.07, { rz: Math.PI }).mesh(noteMat, false);
+      const halo = glowSprite(0xffb020, 1.5, 0.9); halo.material.blending = THREE.NormalBlending; halo.position.set(0, -0.6, -0.15);
+      fire.position.y = -0.43; g.add(litMesh(k), halo, fire); g.visible = false; scene.add(g); _seed = seed;
+      g.userData = { fire, halo, t: 0, sx: 0, sy: 0, z0: 0, z: 0, left: 0 };
+      return g;
+    }
     function makeTree() {
-      const g = new THREE.Group(), k = kit();
+      const g = sway(null, 0.85), top = g.userData.top, k = kit();
       addPine(k, 0, 0, 0, 1, 0x2a8a5c, 0.44, 0.2);
       k.add(jitter(ico(0.95, 1), 0.08), 0xd8e4f5, 0, -0.02, 0, { sy: 0.16, sx: 1.15, sz: 1.15, vary: 0.04 });           // snow at its foot
       const surf = y => { let m = 0; PINE.forEach(([r, h, b]) => { if (y >= b && y <= b + h) m = Math.max(m, r * (1 - (y - b) / h) * 0.93); }); return m; };
       const baub = [0xe23b4a, 0xffc93c, 0xf4f6ff, 0x4aa3ff];
       for (let i = 0; i < 17; i++) { const y = 0.42 + (i / 17) * 1.5, a = i * 2.4, r = surf(y) + 0.03; k.add(ico(0.085, 1), baub[i % 4], Math.sin(a) * r, y, Math.cos(a) * r); }
-      // presents
+      const body = k.mesh(); top.add(body);
+      // presents: a box and a lid hinged at the back, with light inside (updateGifts() moves them)
+      const seed = _seed;
       const gift = (x, z, w, h, box, rib, ry) => {
-        const par = new THREE.Object3D(); par.position.set(x, 0, z); par.rotation.y = ry; par.updateMatrix(); const M = { parent: par.matrix };
-        k.add(new THREE.BoxGeometry(w, h, w), box, 0, h / 2, 0, M); k.add(new THREE.BoxGeometry(w * 1.08, h * 0.22, w * 1.08), box, 0, h * 0.94, 0, M);
-        k.add(new THREE.BoxGeometry(w * 0.2, h * 1.08, w * 1.1), rib, 0, h * 0.53, 0, M); k.add(new THREE.BoxGeometry(w * 1.1, h * 1.08, w * 0.2), rib, 0, h * 0.53, 0, M);
-        [-1, 1].forEach(s => k.add(ico(w * 0.2, 0), rib, s * w * 0.17, h * 1.16, 0, { sx: 1.25, sy: 0.7, sz: 0.7, rz: s * 0.5, parent: par.matrix }));
+        const p = new THREE.Group(), b = kit(), l = kit(), top = h * 0.84, back = w * 0.54;
+        b.add(new THREE.BoxGeometry(w, top, w), box, 0, top / 2, 0); b.add(new THREE.BoxGeometry(w * 0.2, top, w * 1.1), rib, 0, top / 2, 0); b.add(new THREE.BoxGeometry(w * 1.1, top, w * 0.2), rib, 0, top / 2, 0);
+        b.add(new THREE.BoxGeometry(w * 0.88, 0.02, w * 0.88), 0x33203f, 0, top, 0);                                     // the dark inside, seen once the lid is up
+        l.add(new THREE.BoxGeometry(w * 1.08, h * 0.22, w * 1.08), box, 0, h * 0.94 - top, back);
+        l.add(new THREE.BoxGeometry(w * 0.2, h * 0.22, w * 1.1), rib, 0, h * 0.96 - top, back); l.add(new THREE.BoxGeometry(w * 1.1, h * 0.22, w * 0.2), rib, 0, h * 0.96 - top, back);
+        [-1, 1].forEach(s => l.add(ico(w * 0.2, 0), rib, s * w * 0.17, h * 1.16 - top, back, { sx: 1.25, sy: 0.7, sz: 0.7, rz: s * 0.5 }));
+        const lid = l.mesh(), glow = makeGlow(w, top); lid.position.set(0, top, -back);
+        p.position.set(x, 0, z); p.rotation.y = ry; p.add(b.mesh(), lid, glow); g.add(p);
+        gifts.push({ p, lid, glow, x, z, w, h, want: 0, open: 0, vOpen: 0, launch: false, shutAt: 0 });
       };
       gift(-0.98, 0.62, 0.46, 0.42, 0xe23b4a, 0xffe08a, 0.35); gift(-0.38, 0.98, 0.36, 0.3, 0x3f8fe0, 0xffffff, -0.3); gift(0.62, 0.9, 0.42, 0.5, 0xf6f2ff, 0xe23b4a, 0.2);
-      const body = k.mesh(); g.add(body);
+      [0xffe27a, 0xffffff, 0x9fe8ff].forEach(c => { const n = makeSongNote(c); n.visible = false; songNotes.push(n); g.add(n); });
+      _seed = seed; for (let i = 0; i < 264; i++) srnd(0, 1);                                                            // so the rest of the scenery comes out as it always has
       const star = new THREE.Mesh(new THREE.ExtrudeGeometry(starShape(0.27, 0.12), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.02, bevelSegments: 1 }),
         new THREE.MeshStandardMaterial({ color: 0xffcf3a, emissive: 0xffa81f, emissiveIntensity: 0.55, flatShading: true, roughness: 0.4 }));
-      star.position.set(0, PINE_TOP + 0.2, -0.02); star.castShadow = true; g.add(star); g.userData.star = star;
-      treeLights.glow = glowSprite(0xffcf5a, 1.5, 0.5); treeLights.glow.position.set(0, PINE_TOP + 0.2, 0.15); g.add(treeLights.glow);
+      star.position.set(0, PINE_TOP + 0.2, -0.02); star.castShadow = true; top.add(star); g.userData.star = star;
+      treeLights.glow = glowSprite(0xffcf5a, 1.5, 0.5); treeLights.glow.position.set(0, PINE_TOP + 0.2, 0.15); top.add(treeLights.glow);
       // fairy lights winding up the tree
       const N = 44, pos = [], cols = [0xff4a4a, 0xffd24a, 0x58e07a, 0x5ab4ff, 0xff7ad0], bulb = new THREE.InstancedMesh(ico(0.045, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), N), d = new THREE.Object3D();
       for (let i = 0; i < N; i++) {
@@ -920,7 +1139,7 @@
       }
       const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
       const halo = new THREE.Points(hg, new THREE.PointsMaterial({ size: 0.42, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-      treeLights.bulb = bulb; treeLights.halo = halo; g.add(bulb, halo);
+      treeLights.bulb = bulb; treeLights.halo = halo; top.add(bulb, halo);
       g.userData.keep = [[0.25, 1.3], [0.55, 1.05], [1.1, 0.78], [1.7, 0.5], [2.45, 0.32]];   // [height, radius] outline
       return g;
     }
@@ -933,7 +1152,7 @@
       [1.3, 1.1, 0.9].forEach((y, i) => k.add(ico(0.04, 1), D, 0, y, [0.385, 0.41, 0.34][i]));
       k.add(new THREE.TorusGeometry(0.29, 0.075, 6, 14), 0x2f8fd0, 0, 1.44, 0, { rx: Math.PI / 2 }); k.add(new THREE.BoxGeometry(0.15, 0.44, 0.06), 0x2f8fd0, 0.17, 1.22, 0.36, { rz: 0.15, rx: -0.1 });
       k.add(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 12), D, 0, 1.94, 0, { rz: 0.08 }); k.add(new THREE.CylinderGeometry(0.23, 0.25, 0.36, 12), D, -0.02, 2.13, 0, { rz: 0.08 }); k.add(new THREE.CylinderGeometry(0.255, 0.258, 0.08, 12), 0xe23b4a, -0.005, 2.0, 0, { rz: 0.08 });
-      const g = sway(k.mesh()); g.userData.keep = [[0.45, 0.6], [1.15, 0.75], [1.75, 0.36], [2.15, 0.36]]; return g;
+      const g = sway(k.mesh(), 0.4); g.userData.keep = [[0.45, 0.6], [1.15, 0.75], [1.75, 0.36], [2.15, 0.36]]; return g;
     }
     function makePumpkins() {
       const k = kit();
@@ -942,7 +1161,7 @@
         k.add(new THREE.CylinderGeometry(r * 0.09, r * 0.16, r * 0.5, 6), 0x6d8a35, x + r * 0.04, r * 1.5, z, { rz: -0.25 });
       };
       one(0, 0, 0.82, 0xf08a2c, 0.3); one(-0.98, 0.5, 0.48, 0xf4a13a, 1); one(0.78, 0.78, 0.4, 0xe9ddc2, 0.6);
-      const g = sway(k.mesh()); g.userData.keep = [[0.4, 1.5], [0.75, 1.15], [1.1, 0.6]]; return g;
+      const g = sway(k.mesh(), 0.12); g.userData.keep = [[0.4, 1.5], [0.75, 1.15], [1.1, 0.6]]; return g;
     }
     function makeHay() {
       const k = kit();
@@ -950,7 +1169,7 @@
       [-0.36, 0.36].forEach(x => k.add(new THREE.BoxGeometry(0.05, 0.7, 0.83), 0xa65a2a, x * 0.96, 0.345, -x * 0.29, { ry: 0.3 }));
       k.add(pumpkinGeo(0.36, 8, 0.8, 20, 8), 0xf08a2c, 0.08, 0.95, 0, { ry: 0.4, vary: 0.1 }); k.add(new THREE.CylinderGeometry(0.03, 0.06, 0.2, 5), 0x6d8a35, 0.09, 1.25, 0, { rz: -0.3 });
       k.add(pumpkinGeo(0.28, 8, 0.8, 18, 7), 0xf4a13a, 0.86, 0.2, 0.4, { vary: 0.1 });
-      const g = sway(k.mesh()); g.userData.keep = [[0.3, 1.25], [0.6, 0.95], [1.05, 0.5]]; return g;
+      const g = sway(k.mesh(), 0.16); g.userData.keep = [[0.3, 1.25], [0.6, 0.95], [1.05, 0.5]]; return g;
     }
     function makeFlowerClump(flip) {
       const k = kit(), n = 9;
@@ -961,7 +1180,7 @@
         k.add(ico(0.2, 0), 0x57ad55, x * 1.3, 0.24 + srnd(0, 0.24), z + 0.12, { sx: 0.6, sy: 1.6, sz: 0.3, rz: srnd(-0.7, 0.7), vary: 0.15 });
       }
       for (let i = 0; i < 26; i++) k.add(new THREE.ConeGeometry(0.045, srnd(0.35, 0.7), 3), 0x5fb04c, srnd(-0.95, 0.95), 0.2, srnd(-0.4, 0.5), { rz: srnd(-0.35, 0.35), vary: 0.2 });
-      const g = sway(k.mesh()); g.userData.keep = [[0.5, 0.95], [1.25, 0.8]]; g.userData.sway = 1; return g;
+      const g = sway(k.mesh(), 1); g.userData.keep = [[0.5, 0.95], [1.25, 0.8]]; g.userData.sway = 1; return g;
     }
     function makeParasol() {
       const k = kit(), par = new THREE.Object3D(); par.rotation.z = 0.2; par.updateMatrix(); const M = par.matrix, n = 10;
@@ -973,14 +1192,14 @@
       }
       k.add(ico(0.07, 1), 0xffcf3a, 0, 2.24, 0, { parent: M });
       k.add(new THREE.BoxGeometry(1.5, 0.04, 0.78, 6, 1, 1), 0x39b5c4, -0.1, 0.05, 0.55, { ry: 0.12 }); [-0.45, 0, 0.45].forEach(x => k.add(new THREE.BoxGeometry(0.14, 0.045, 0.785), 0xffffff, -0.1 + x, 0.055, 0.55 - x * 0.12, { ry: 0.12 }));
-      const g = sway(k.mesh()); g.userData.keep = [[0.3, 0.3], [1.3, 1.1], [1.75, 1.05], [2.15, 0.6]]; return g;
+      const g = sway(k.mesh(), 0.75); g.userData.keep = [[0.3, 0.3], [1.3, 1.1], [1.75, 1.05], [2.15, 0.6]]; return g;
     }
     function makeBeachToys() {
       const k = kit(), bc = [0xff5f57, 0xffffff, 0xffcf3a, 0xffffff, 0x3f9be8, 0xffffff];
       for (let i = 0; i < 6; i++) k.add(new THREE.SphereGeometry(0.6, 3, 10, i / 6 * Math.PI * 2, Math.PI / 3), bc[i], 0, 0.56, 0, { rz: 0.5, rx: 0.3, vary: 0.04 });
       k.add(new THREE.ExtrudeGeometry(starShape(0.34, 0.15), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 }), 0xff8f5a, 0.95, 0.05, 0.6, { rx: -Math.PI / 2 + 0.15, rz: 0.4 });
       k.add(new THREE.CylinderGeometry(0.24, 0.17, 0.4, 9), 0x3f9be8, -0.86, 0.2, 0.42); k.add(new THREE.CylinderGeometry(0.2, 0.22, 0.1, 9), 0xf0d596, -0.86, 0.42, 0.42);
-      const g = sway(k.mesh()); g.userData.keep = [[0.3, 1.25], [0.6, 0.68]]; return g;
+      const g = sway(k.mesh(), 0.3); g.userData.keep = [[0.3, 1.25], [0.6, 0.68]]; return g;
     }
     const tree = makeTree(), pumpkin = makePumpkins();
     const HERO = {
@@ -993,11 +1212,11 @@
     // it scoots out of the way first. Everything the face can hit with: its ball, plus the hat.
     const _probe = [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }];
     function keepClear(prop, dt) {
-      const u = prop.userData, s = prop.scale.x, h = u.home;
+      const u = prop.userData, s = prop.scale.x, h = u.home, lx = u.wind.bx * u.flex * s, lz = u.wind.bz * u.flex * s;   // allow for how it is leaning
       let dx = h.x - smiley.position.x, dz = h.z - smiley.position.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       let need = 0;
       for (const f of _probe) if (f.r > 0) for (const [y, r] of u.keep) {
-        const q = f.r + r * s + 0.06, mx = h.x - f.p.x, my = h.y + y * s - f.p.y, mz = h.z - f.p.z, c = mx * mx + my * my + mz * mz - q * q;
+        const q = f.r + r * s + 0.06, mx = h.x + lx * y - f.p.x, my = h.y + y * s - f.p.y, mz = h.z + lz * y - f.p.z, c = mx * mx + my * my + mz * mz - q * q;
         if (c < 0) { const b = mx * dx + mz * dz; need = Math.max(need, -b + Math.sqrt(b * b - c)); }
       }
       u.push = need > u.push ? need : u.push + (need - u.push) * Math.min(1, dt * 5);
@@ -1041,7 +1260,7 @@
       const lw = new THREE.Group(), rw = new THREE.Mesh(wingGeo, wmat), lm = new THREE.Mesh(wingGeo, wmat); lm.scale.x = -1; lw.add(lm);
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, 0.34, 5), darkMat);
       b.add(lw, rw, body);
-      b.userData = { lw, rw, phase: rnd(0, 6.28), speed: rnd(0.35, 0.7), cx: rnd(-0.6, 0.6), cy: rnd(-0.5, 2.2), rx: rnd(0.55, 1), ry: rnd(0.6, 1.3), flap: rnd(0, 6.28) };
+      b.userData = { lw, rw, phase: rnd(0, 6.28), speed: rnd(0.35, 0.7), cx: rnd(-0.6, 0.6), cy: rnd(-0.5, 2.2), rx: rnd(0.55, 1), ry: rnd(0.6, 1.3), flap: rnd(0, 6.28), wind: windPoint(0, 3, 3) };
       b.scale.setScalar(0.8); b.visible = false; scene.add(b); butterflies.push(b);
     }
 
@@ -1117,6 +1336,8 @@
     const fromLink = (k, ok) => ok.includes(linkOpts.get(k)) ? linkOpts.get(k) : null;
     let seasonSetting = fromLink('season', ['spring', 'summer', 'autumn', 'winter']) || safeGet('season') || 'auto';
     let timeSetting = fromLink('time', ['day', 'night']) || safeGet('time') || 'auto';
+    const WINDS = { off: 0, gentle: 0.5, breezy: 1, gusty: 1.5 };
+    let windSetting = safeGet('wind'); if (!(windSetting in WINDS)) windSetting = 'gentle';
     let hemiSetting = fromLink('hemi', ['north', 'south']) || safeGet('hemi') || 'auto';
     // hemisphere inferred from the direction of DST (best-effort), overridable in settings
     function detectHemisphere() {
@@ -1150,12 +1371,18 @@
     const seasonBtns = Array.from(document.querySelectorAll('#settings [data-season]'));
     const timeBtns = Array.from(document.querySelectorAll('#settings [data-time]'));
     const hemiBtns = Array.from(document.querySelectorAll('#settings [data-hemi]'));
+    const windBtns = Array.from(document.querySelectorAll('#settings [data-wind]'));
     function updateButtons() {
       seasonBtns.forEach(b => b.classList.toggle('active', b.dataset.season === seasonSetting));
       timeBtns.forEach(b => b.classList.toggle('active', b.dataset.time === timeSetting));
       hemiBtns.forEach(b => b.classList.toggle('active', b.dataset.hemi === hemiSetting));
+      windBtns.forEach(b => b.classList.toggle('active', b.dataset.wind === windSetting));
     }
-    gearEl.addEventListener('click', () => settingsEl.classList.toggle('hidden'));
+    gearEl.addEventListener('click', () => { settingsEl.classList.remove('music'); settingsEl.classList.toggle('hidden'); });
+    windBtns.forEach(b => b.addEventListener('click', () => {
+      windSetting = b.dataset.wind; safeSet('wind', windSetting); updateButtons();
+      blow([0.2, 1, 0.4, 0, 0.65]);                              // a sample, to see what it's like
+    }));
     seasonBtns.forEach(b => b.addEventListener('click', () => { seasonSetting = b.dataset.season; safeSet('season', seasonSetting); refresh(); }));
     timeBtns.forEach(b => b.addEventListener('click', () => { timeSetting = b.dataset.time; safeSet('time', timeSetting); refresh(); }));
     hemiBtns.forEach(b => b.addEventListener('click', () => { hemiSetting = b.dataset.hemi; safeSet('hemi', hemiSetting); refresh(); }));
@@ -1337,6 +1564,164 @@
         case 'leaf': noise(0.5, { filter: 'highpass', freq: 2600, freqTo: 1300, gain: 0.17 }); noise(0.4, { filter: 'bandpass', freq: 3200, gain: 0.1, when: 0.16 }); break;
       }
     }
+    // ---- the songs: public-domain carols on four "8-bit" channels (lead, chords, bass, noise) ----
+    // tune: note + octave / length in sixteenths. chords: one name per `per` beats, after any pickup beats.
+    const SONGS = (() => {
+      const J = 'E5/4 E5/4 E5/8 E5/4 E5/4 E5/8 E5/4 G5/4 C5/6 D5/2 E5/16 F5/4 F5/4 F5/6 F5/2 F5/4 E5/4 E5/4 E5/2 E5/2 ';
+      const D = 'C5/6 Bb4/2 A4/4 G4/4 F4/4 G4/4 A4/4 F4/4 ', Dfa = 'G4/2 A4/2 Bb4/2 G4/2 A4/6 G4/2 F4/4 E4/4 F4/8 ';
+      const T = 'F4/3 F4/1 F4/4 G4/4 A4/3 A4/1 A4/6 A4/2 G4/2 A4/2 Bb4/4 E4/4 G4/4 ';
+      const H = 'G4/4 G4/2 A4/2 G4/4 E4/2 ', He = 'A4/2 G4/4 E4/2 E4/2 D4/4 G4/4 C4/8';
+      const N = 'E5/4 E5/4 E5/4 E5/4 D5/4 D5/4 D5/8 C5/4 C5/4 C5/4 C5/4 E5/16 A4/4 A4/4 A4/4 A4/4 G4/4 G4/4 C5/8 ';
+      const S = 'G4/6 A4/2 G4/4 E4/12 ', Sm = 'A4/8 A4/4 C5/6 B4/2 A4/4 ' + S;
+      const W = 'C5/4 C5/4 C5/4 D5/4 C5/4 C5/4 G4/8 A4/4 G4/4 A4/4 B4/4 C5/8 C5/8 ';
+      const G = 'D4/4 D4/4 A4/4 A4/4 G4/4 F4/4 E4/4 D4/4 C4/4 D4/4 E4/4 F4/4 G4/4 A4/12 ';
+      const Fv = 'C4/6 D4/2 E4/2 F4/2 G4/8 ', Fe = 'C5/4 B4/4 A4/4 G4/4 A4/4 B4/4 C5/4 G4/4 F4/4 E4/8';
+      return [
+        { name: 'Jingle Bells', bpm: 200, key: 0, meter: 4, per: 4, pickup: 0,
+          tune: J + 'E5/4 D5/4 D5/4 E5/4 D5/8 G5/8 ' + J + 'G5/4 G5/4 F5/4 D5/4 C5/16',
+          chords: 'C C C C F C D7 G C C C C F C G7 C' },
+        { name: 'Deck the Halls', bpm: 192, key: 2, meter: 4, per: 2, pickup: 0,
+          tune: D + Dfa + D + Dfa + 'G4/6 A4/2 Bb4/4 G4/4 A4/6 Bb4/2 C5/4 G4/4 A4/2 B4/2 C5/4 D5/2 E5/2 F5/4 E5/4 D5/4 C5/8 ' + D + 'D5/2 D5/2 D5/2 D5/2 C5/6 Bb4/2 A4/4 G4/4 F4/8',
+          chords: 'F F F F C7 F C F F F F F C7 F C F C7 C7 F C F G7 C C7 F F F F Bb F C7 F' },
+        { name: 'O Christmas Tree', bpm: 138, key: 5, meter: 3, per: 3, pickup: 1,
+          tune: 'C4/4 ' + T + 'F4/4 C4/4 ' + T + 'F4/6 C5/2 C5/2 A4/2 D5/6 C5/2 C5/3 Bb4/1 Bb4/6 Bb4/2 Bb4/2 G4/2 C5/6 Bb4/2 Bb4/3 A4/1 A4/4 C4/4 ' + T + 'F4/8',
+          chords: 'F F C7 F F F C7 F F C7 C7 F F F C7 F' },
+        { name: 'Up on the Housetop', bpm: 180, key: 7, meter: 4, per: 2, pickup: 0,
+          tune: H + 'D4/2 C4/4 E4/4 G4/8 A4/4 A4/4 G4/4 E4/4 D4/4 G4/4 G4/8 ' + H + 'D4/2 C4/4 E4/4 G4/8 A4/4 A4/2 ' + He + ' F4/4 F4/4 A4/8 G4/4 G4/2 G4/2 E4/8 D4/4 F4/4 F4/8 E4/4 G4/2 G4/2 C4/4 E4/4 G4/4 G4/2 A4/2 G4/4 E4/4 F4/4 G4/4 A4/8 G4/4 G4/2 ' + He,
+          chords: 'C C C C F C G G7 C C C C F C G7 C F F C C G7 G7 C C C C7 F F C C G7 C' },
+        { name: 'Jolly Old Saint Nicholas', bpm: 200, key: 3, meter: 4, per: 4, pickup: 0,
+          tune: N + 'B4/4 C5/4 D5/4 E5/4 D5/16 ' + N + 'D5/4 C5/4 D5/4 E5/4 C5/16',
+          chords: 'C G Am Em F C D7 G C G Am Em F C G7 C' },
+        { name: 'Silent Night', bpm: 170, key: 5, meter: 3, per: 3, pickup: 0,
+          tune: S + S + 'D5/8 D5/4 B4/12 C5/8 C5/4 G4/12 ' + Sm + Sm + 'D5/8 D5/4 F5/6 D5/2 B4/4 C5/12 E5/12 C5/6 G4/2 E4/4 G4/6 F4/2 D4/4 C4/24',
+          chords: 'C C C C G7 G7 C C F F C C F F C C G7 G7 C C C G7 C C' },
+        { name: 'Joy to the World', bpm: 220, key: 7, meter: 4, per: 2, pickup: 0,
+          tune: 'C5/8 B4/6 A4/2 G4/12 F4/4 E4/8 D4/8 C4/12 G4/4 A4/12 A4/4 B4/12 B4/4 C5/28 C5/4 C5/4 B4/4 A4/4 G4/4 G4/6 F4/2 E4/4 C5/4 C5/4 B4/4 A4/4 G4/4 G4/6 F4/2 E4/4 E4/4 E4/4 E4/4 E4/4 E4/2 F4/2 G4/12 F4/2 E4/2 D4/4 D4/4 D4/4 D4/2 E4/2 F4/12 E4/2 D4/2 E4/4 C5/8 A4/4 G4/6 F4/2 E4/4 F4/4 E4/8 D4/8 C4/16',
+          chords: 'C G C C C G7 C C F F G G7 C C C C C F C C C F C C C C C C G7 G7 G7 G7 C F C C C G7 C C' },
+        { name: 'Good King Wenceslas', bpm: 200, key: 2, meter: 4, per: 2, pickup: 0,
+          tune: W + W + 'G5/4 F5/4 E5/4 D5/4 E5/4 D5/4 C5/8 A4/4 G4/4 A4/4 B4/4 C5/8 C5/8 G4/4 G4/4 A4/4 B4/4 C5/4 C5/4 D5/8 G5/4 F5/4 E5/4 D5/4 C5/8 F5/8 C5/16',
+          chords: 'C Am C G F G7 C C C Am C G F G7 C C C C C Am F G7 C C C G7 Am G C Am Am F C C' },
+        { name: 'God Rest Ye Merry, Gentlemen', bpm: 210, key: 5, meter: 4, per: 2, pickup: 1,
+          tune: G + G + 'A4/4 Bb4/4 G4/4 A4/4 Bb4/4 C5/4 D5/4 A4/4 G4/4 F4/4 D4/4 E4/4 F4/4 G4/8 F4/4 G4/4 A4/8 Bb4/4 A4/4 A4/4 G4/4 F4/4 E4/4 D4/8 F4/2 E4/2 D4/4 G4/8 F4/4 G4/4 A4/4 Bb4/4 C5/4 D5/4 A4/4 G4/4 F4/4 E4/4 D4/12',
+          chords: 'Dm Dm Dm Bb Dm Gm A A Dm Dm Dm Bb Dm Gm A A Gm F F F Dm C C C F F Dm A Dm Dm C C F Bb Dm A Dm Dm' },
+        { name: 'The First Noel', bpm: 140, key: 7, meter: 3, per: 3, pickup: 1,
+          tune: 'E4/2 D4/2 ' + Fv + 'A4/2 B4/2 C5/4 B4/4 A4/4 G4/8 A4/2 B4/2 ' + Fe + ' E4/2 D4/2 ' + Fv + 'C5/2 B4/2 A4/8 A4/4 G4/12 ' + Fe,
+          chords: 'C Em F C F G F C C C F C Am G F C' }
+      ];
+    })();
+    const PITCH = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const CHORD = { C: [0, 4, 7], C7: [0, 4, 7, 10], D7: [2, 6, 9, 12], F: [5, 9, 12], G: [7, 11, 14], G7: [7, 11, 14, 17], Bb: [10, 14, 17], Dm: [2, 5, 9], Em: [4, 7, 11], Gm: [7, 10, 14], A: [9, 13, 16], Am: [9, 12, 16] };
+    const SONG_VOL = 1.8;
+    // a shuffled deck: every song plays once before any comes round again, and never the same one twice running
+    let deck = [], lastSong = null;
+    function nextSong() {
+      if (!deck.length) {
+        deck = SONGS.slice();
+        for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+        if (deck[deck.length - 1] === lastSong) deck.unshift(deck.pop());
+      }
+      return lastSong = deck.pop();
+    }
+    let song = null;                       // the one playing now: from a present (.gift) or the settings playlist (.i)
+    function playSong(s, from, wait) {
+      const beat = 60 / s.bpm, notes = s.tune.split(' ').map(n => { const m = /^([A-G])(b?)(\d)\/(\d+)$/.exec(n); return [PITCH[m[1]] - (m[2] ? 1 : 0) + 12 * (+m[3] + 1) + s.key, m[4] / 4]; });
+      const beats = notes.reduce((a, n) => a + n[1], 0), lead0 = 0.12 + (wait || 0);
+      const me = song = Object.assign({ name: s.name, end: performance.now() + (lead0 + beats * beat) * 1000 + 450, out: null, nodes: [] }, from);
+      showPlaying();
+      if (!audio) return;
+      const T = audio.currentTime + lead0, stopAt = T + beats * beat + 0.4, out = song.out = audio.createGain();
+      out.gain.value = muted ? 0 : SONG_VOL; out.connect(master);
+      const run = (node, through) => { const v = audio.createGain(); v.gain.value = 0; (through ? node.connect(through) : node).connect(v); v.connect(out); node.start(T); node.stop(stopAt); song.nodes.push(node); return v.gain; };
+      const pluck = (p, at, len, peak) => { const t = T + at * beat, d = len * beat; p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + 0.005); p.linearRampToValueAtTime(peak * 0.5, t + d * 0.6); p.linearRampToValueAtTime(0, t + d * 0.94); };
+      const channel = duty => {                       // duty = how thin the pulse wave sounds; 0 = triangle
+        const o = audio.createOscillator();
+        if (duty) { const re = new Float32Array(25); for (let n = 1; n < 25; n++) re[n] = 2 / (n * Math.PI) * Math.sin(n * Math.PI * duty); o.setPeriodicWave(audio.createPeriodicWave(re, new Float32Array(25))); } else o.type = 'triangle';
+        const gain = run(o);
+        return (midi, at, len, peak) => { o.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), T + at * beat); pluck(gain, at, len, peak); };
+      };
+      const lead = channel(0.25), chip = channel(0.125), bass = channel(0);
+      me.nodes[0].onended = () => { if (song === me) songOver(); };   // the sound itself says when it's done, so a playlist carries on in a background tab
+      const nb = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      const ns = audio.createBufferSource(), hp = audio.createBiquadFilter(); ns.buffer = nb; ns.loop = true; hp.type = 'highpass'; hp.frequency.value = 5200;
+      const shaker = run(ns, hp);
+      let at = 0; for (const [midi, len] of notes) { lead(midi, at, len, 0.24); at += len; }
+      s.chords.split(' ').forEach((name, i) => {
+        const c = CHORD[name], root = 48 + (c[0] + s.key) % 12;
+        for (let b = 0; b < s.per; b++) {
+          const now = s.pickup + i * s.per + b; if (now >= beats) break;
+          const first = b === 0;
+          for (let q = 0; q < 4; q++) chip(60 + s.key + c[(b * 4 + q) % c.length], now + q / 4, 0.25, s.meter === 3 && first ? 0.035 : 0.06);
+          bass(s.meter === 3 ? (first ? root : root + 7) : root + (b % 2 ? (root > 53 ? -12 : 12) : 0), now, first ? 0.9 : 0.5, first ? 0.42 : s.meter === 3 ? 0.14 : 0.28);
+          pluck(shaker, now, 0.3, first ? 0.05 : 0.11); if (s.meter === 4) pluck(shaker, now + 0.5, 0.2, 0.05);
+        }
+      });
+    }
+    let playAll = false;
+    function playFromList(i) {
+      if (song && song.gift) shutGift(song.gift, true);
+      stopSong(); initAudio(); playSong(SONGS[i], { i });
+    }
+    function songOver() {                  // it played to the end
+      const was = song; song = null; if (was.out) was.out.disconnect();
+      if (was.gift) shutGift(was.gift);
+      else if (playAll && was.i + 1 < SONGS.length) return playFromList(was.i + 1);
+      playAll = false; showPlaying();
+    }
+    function stopSong() {
+      if (!song) return;
+      const s = song; song = null; showPlaying();
+      if (!s.out) return;
+      const t = audio.currentTime; s.out.gain.setTargetAtTime(0, t, 0.02);
+      s.nodes.forEach(n => { try { n.stop(t + 0.2); } catch (_) {} }); setTimeout(() => s.out.disconnect(), 400);
+    }
+    // ---- the playlist in the settings: tap a song to play it (again to stop), or play them all in order ----
+    const nowEl = document.querySelector('.music-now'), playAllEl = document.getElementById('play-all'), openMusicEl = document.getElementById('open-music');
+    const songBtns = SONGS.map((s, i) => {
+      const b = document.createElement('button'), n = document.createElement('i'); b.className = 'song'; n.textContent = i + 1; b.append(n, s.name);
+      b.addEventListener('click', () => {
+        if (song && song.i === i) { playAll = false; stopSong(); return; }
+        setMuted(false); playFromList(i);
+      });
+      document.querySelector('.songs').appendChild(b); return b;
+    });
+    openMusicEl.addEventListener('click', () => settingsEl.classList.add('music'));
+    document.getElementById('music-back').addEventListener('click', () => settingsEl.classList.remove('music'));
+    playAllEl.addEventListener('click', () => {
+      if (playAll) { playAll = false; stopSong(); return; }
+      playAll = true; setMuted(false); playFromList(0);
+    });
+    function showPlaying() {
+      const title = song ? song.name : 'Christmas songs';
+      settingsEl.classList.toggle('playing', !!song);
+      songBtns.forEach((b, i) => { const on = !!song && song.i === i; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+      openMusicEl.lastElementChild.textContent = nowEl.firstChild.textContent = title;
+      nowEl.lastElementChild.textContent = !song ? 'Tap one to play it' : song.gift ? 'Playing from a present' : playAll ? 'Playing all: ' + (song.i + 1) + ' of ' + SONGS.length : 'Tap it again to stop';
+      playAllEl.textContent = playAll ? '■ Stop' : '▶ Play all';
+    }
+    // a shiny CD: silver, with a red and green sheen fanning out from the bright glints. [how far round, color]
+    const SHEEN = [[0, 0xffffff], [0.05, 0xffe3a0], [0.12, 0xe8303f], [0.24, 0xc91f38], [0.36, 0xbcc6da], [0.5, 0xe6ebf5], [0.64, 0xbcc6da], [0.76, 0x118a4a], [0.88, 0x2fbf6b], [0.95, 0xffe3a0], [1, 0xffffff]].map(([p, c]) => [p, new THREE.Color(c)]);
+    document.querySelectorAll('#settings canvas').forEach(c => {
+      const x = c.getContext('2d'), R = c.width / 2, N = 40, col = new THREE.Color(), arc = (r, w, style, a, b) => { x.beginPath(); x.arc(0, 0, R * r, a || 0, b || Math.PI * 2); x.lineWidth = R * w; x.strokeStyle = style; x.stroke(); };
+      x.translate(R, R);
+      [[0.38, 0.69], [0.68, 0.96]].forEach(([r0, r1], band) => {
+        for (let i = 0; i < N; i++) {
+          const p = (((i + 0.5) / N * 2 + 0.3 + band * 0.03) % 1 + 1) % 1, j = Math.max(1, SHEEN.findIndex(q => q[0] >= p)), lo = SHEEN[j - 1], hi = SHEEN[j];
+          col.copy(lo[1]).lerp(hi[1], (p - lo[0]) / (hi[0] - lo[0]));
+          arc((r0 + r1) / 2, r1 - r0, '#' + col.getHexString(), i / N * Math.PI * 2, (i + 1.15) / N * Math.PI * 2);
+        }
+      });
+      arc(0.97, 0.05, '#9aa6c4'); arc(0.36, 0.05, '#9aa6c4'); arc(0.23, 0.2, 'rgba(214,224,242,.75)'); arc(0.14, 0.03, '#9aa6c4');
+      [[0, 1.5], [2.1, 0.5], [2.9, 1.1], [4.5, 0.9]].forEach(([a, len]) => arc(0.36, 0.05, '#c22b3a', a, a + len));
+    });
+
+    const rocketSfx = () => {
+      noise(2.3, { filter: 'bandpass', freq: 260, freqTo: 2600, gain: 0.55 }); noise(0.5, { filter: 'lowpass', freq: 220, gain: 0.7 });
+      tone(180, 1.9, { type: 'square', to: 1500, gain: 0.09 });
+      [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, 0.16, { type: 'square', gain: 0.06, when: 0.7 + i * 0.16 }));
+    };
+    const giftSfx = () => { noise(0.12, { filter: 'highpass', freq: 1800, gain: 0.3 }); tone(260, 0.16, { type: 'square', to: 900, gain: 0.22 }); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.12, { type: 'square', gain: 0.12, when: 0.14 + i * 0.06 })); };
+    const giftShutSfx = () => { tone(1200, 0.22, { type: 'square', to: 300, gain: 0.14 }); tone(150, 0.1, { type: 'triangle', to: 80, gain: 0.5, when: 0.3 }); };
+
     function fanfareSfx(tier) {
       tier = tier || 1;
       arp([523, 659, 784, 1047, 1319], 0.12, { dur: 0.28, type: 'triangle' });
@@ -1369,7 +1754,7 @@
     let ambientStarted = false, ambientTimer = null;
     function scheduleAmbient() {
       let next = 4000;
-      if (audio && !muted) {
+      if (audio && !muted && !song) {                  // no stray bells over a song
         if (season === 'summer') { seaWave(); next = 3200 + Math.random() * 1500; }
         else if (season === 'winter') { sleighBells(); next = 4500 + Math.random() * 3500; }
         else if (season === 'autumn') { windGust(); next = 4000 + Math.random() * 3000; }
@@ -1496,9 +1881,122 @@
       }
     }
 
+    // [how strong, how much it blows sideways (the way the face turns), how much it blows outward, delay, length]
+    const GUSTS = { spin: [0.22, 1, 0.3, 0.05, 0.65], dizzy: [0.17, 1, 0.3, 0, 1.1], celebrate: [0.21, 1, 0.5, 0.05, 0.9], leaf: [0.2, 1, 0.3, 0, 0.7], fling: [0.25, 1, 0.4, 0, 0.65],
+      backflip: [0.22, 0, 1, 0.15, 0.55], bounce: [0.22, 0, 1, 0.1, 0.55], grow: [0.22, 0, 1, 0, 0.6], squash: [0.19, 0, 1, 0, 0.5], wobble: [0.19, 0, 1, 0, 0.5], boing: [0.19, 0, 1, 0, 0.5], giggle: [0.16, 0, 1, 0, 0.5] };
+    let gustFrom = null, chop = 0;
+    function blow([power, side, out, wait, len], ax) {
+      power *= WINDS[windSetting] * (calmMotion ? 0.3 : 1);
+      if (power) gusts.push({ x: smiley.position.x, z: smiley.position.z, t0: clock.elapsedTime + wait, len, power, side: ax ? side * ax.y : side, out: ax ? out + Math.abs(ax.x) * 0.6 : out });
+    }
+    function updateWind(dt, now) {
+      if (action && action !== gustFrom) blow(GUSTS[action.type] || [0.17, 0, 1, 0, 0.5], action.type === 'fling' && action.axis);   // a new move has just begun
+      gustFrom = action;
+      for (let i = gusts.length - 1; i >= 0; i--) if (now - gusts[i].t0 > gusts[i].len + 3) gusts.splice(i, 1);
+      WIND[season].forEach((p, i) => { swing(p, dt, now); gustU.uBend.value[i].set(p.bx, p.bz); });
+      gustU.uFlutter.value = now;
+      for (const p of HERO[season]) {
+        const u = p.userData, w = u.wind; w.x = u.home.x; w.z = u.home.z; swing(w, dt, now);
+        u.top.matrix.set(1, w.bx * u.flex, 0, 0, 0, 1, 0, 0, 0, w.bz * u.flex, 1, 0, 0, 0, 0, 1);
+      }
+      chop += ((gusts.length ? 1 : 0) - chop) * Math.min(1, dt * 0.9);   // a choppier sea for a while
+    }
+
+    // ---- presents (winter): hold one and it opens and plays a carol, then closes itself.
+    // If the settings playlist is already playing, a rocket comes out instead and the music carries on. ----
+    const HOLD_MS = 450;
+    let hold = null, openGift = null;      // the present being held; the one that is open (one at a time)
+    const _gp = new THREE.Vector3();
+    // how close a tap is to a present: under 1 is a hit. Small ones get a finger-sized target.
+    function tapGap(obj, up, r, minPx, x, y) {
+      obj.updateWorldMatrix(true, false); _gp.set(0, up, 0).applyMatrix4(obj.matrixWorld);
+      const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
+      const px = r * tree.scale.x * h / (2 * view.t * _gp.distanceTo(camera.position)); _gp.project(camera);
+      return Math.hypot((_gp.x + 1) * w / 2 - x, (1 - _gp.y) * h / 2 - y) / Math.max(minPx, px);
+    }
+    function giftAt(x, y) {
+      let best = null, gap = 1;
+      if (season === 'winter') for (const g of gifts) { const d = tapGap(g.p, g.h * 0.6, g.w * 0.75, 24, x, y); if (d < gap) { gap = d; best = g; } }
+      return best;
+    }
+    function popGift(g) {
+      hold = null; pan.down = false;       // this press is spent: letting go is not a poke
+      if (openGift) shutGift(openGift, true);
+      openGift = g; g.want = 1;
+      g.p.getWorldPosition(_gp); _gp.y += g.h * tree.scale.y; burstConfetti(16, _gp);
+      giftSfx();
+      if (song) g.launch = true; else { initAudio(); playSong(nextSong(), { gift: g }, 0.45); }
+    }
+    function shutGift(g, quiet) {
+      if (song && song.gift === g) stopSong();
+      g.want = g.shutAt = 0; g.launch = false; if (openGift === g) openGift = null;
+      if (!quiet) giftShutSfx();
+    }
+    function updateGifts(dt, now) {
+      const t = performance.now(), winter = season === 'winter';
+      if (!winter) { hold = null; if (openGift) shutGift(openGift, true); }
+      if (hold && t - hold.t > HOLD_MS) popGift(hold.g);
+      if (song && !song.out && t > song.end) songOver();         // no sound on this device: keep time by the clock
+      if (openGift && openGift.launch && openGift.open > 0.7) { openGift.launch = false; openGift.shutAt = t + 1700; launchRocket(openGift); }
+      if (openGift && openGift.shutAt && t > openGift.shutAt) shutGift(openGift);
+      for (const g of gifts) {
+        if (!winter) g.open = g.vOpen = 0;
+        g.vOpen += (g.want - g.open) * 170 * dt - g.vOpen * 13 * dt; g.open += g.vOpen * dt;     // a springy lid
+        if (g.open < 0) { g.open = 0; g.vOpen *= -0.3; }
+        const shake = hold && hold.g === g ? Math.min(1, 0.35 + (t - hold.t) / HOLD_MS) : 0, puff = shake * 0.07 - g.vOpen * 0.012;
+        g.lid.rotation.x = -1.9 * g.open;
+        g.p.rotation.z = Math.sin(now * 50) * 0.09 * shake - tree.userData.wind.bx * 0.15; g.p.scale.set(1 + puff, 1 - puff, 1 + puff);
+        g.glow.visible = g.open > 0.05;
+        if (!g.glow.visible) continue;
+        const u = g.glow.userData, k = Math.min(1, g.open), c = now * 0.3 % 3, i = Math.floor(c);
+        u.back.scale.set(k, k * (1 + 0.08 * Math.sin(now * 1.9)), k); u.front.scale.set(k, k * (1 + 0.1 * Math.sin(now * 1.4 + 1)), k);
+        u.back.rotation.z = 0.12 * Math.sin(now * 0.8); u.front.rotation.z = -0.1 * Math.sin(now * 1.1);       // the rays sway slowly
+        u.halo.scale.setScalar(k * (2.9 + 0.2 * Math.sin(now * 1.7))); u.halo.material.color.copy(GLOW[i]).lerp(GLOW[(i + 1) % 3], smooth01(0.3, 1, c - i));
+      }
+      // little notes drift up out of the box while it plays
+      const from = song && song.gift;
+      songNotes.forEach((n, i) => {
+        n.visible = !!from; if (!from) return;
+        const p = (now * 0.4 + i / 3) % 1;
+        n.position.set(from.x + Math.sin(now * 2.2 + i * 2.1) * (0.08 + p * 0.22), from.h + 0.15 + p * 1.15, from.z + 0.25);
+        n.scale.setScalar(Math.sin(p * Math.PI) * 1.9); n.rotation.set(0, 0.22, Math.sin(now * 4 + i) * 0.25);
+      });
+    }
+
+    // ---- a rocket's flight: out of the present, up past the face with room to spare, and away through the sky ----
+    const rockets = [makeRocket(), makeRocket()], FLIGHT = 2.7, ROCKET_R = 0.85;
+    const _rp = new THREE.Vector3(), _rd = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _rq = new THREE.Quaternion();
+    // the point at this height z that shows up at (sx, sy) on the screen
+    const screenAt = (sx, sy, z, out) => { out.set(sx, sy, 0.5).unproject(camera).sub(camera.position); return out.multiplyScalar((z - camera.position.z) / out.z).add(camera.position); };
+    function launchRocket(g) {
+      const r = rockets.find(q => !q.visible); if (!r) return;
+      const u = r.userData; g.p.updateWorldMatrix(true, false); r.position.set(0, g.h * 0.7, 0).applyMatrix4(g.p.matrixWorld); u.z = u.z0 = r.position.z;
+      _rp.copy(r.position).project(camera); u.sx = _rp.x; u.sy = _rp.y; u.t = u.left = 0; r.visible = true; r.scale.setScalar(0.01); r.quaternion.identity();
+      rocketSfx();
+    }
+    function updateRockets(dt, now) {
+      for (const r of rockets) {
+        if (!r.visible) continue;
+        const u = r.userData; u.t += dt; if (u.t >= FLIGHT) { r.visible = false; continue; }
+        const p = Math.pow(u.t / FLIGHT, 2.1), sy = u.sy + (1.75 - u.sy) * p, side = u.sx < 0 ? -1 : 1, sx = u.sx + (side * Math.max(0.66, Math.abs(u.sx)) - u.sx) * smooth01(0.02, 0.4, p);
+        const want = sy > 0.5 ? -4 : u.z0 + 0.6 * smooth01(0, 0.06, p); u.z += (want - u.z) * Math.min(1, dt * (want < u.z ? 2.5 : 9));
+        screenAt(sx, sy, u.z, _rp);
+        for (let i = 0; i < 3; i++) for (const f of _probe) if (f.r > 0) {      // swing out in front of the face
+          const R = f.r + ROCKET_R, dx = _rp.x - f.p.x, dy = _rp.y - f.p.y, d2 = R * R - dx * dx - dy * dy;
+          if (d2 > 0 && _rp.z < f.p.z + Math.sqrt(d2)) { u.z = f.p.z + Math.sqrt(d2) + 0.02; screenAt(sx, sy, u.z, _rp); }
+        }
+        _rd.copy(_rp).sub(r.position); const step = _rd.length(); if (step > 1e-4) { _rd.multiplyScalar(1 / step); if (_rd.y < 0.5) _rd.set(_rd.x, 0.5, _rd.z).normalize(); } else _rd.copy(_up);
+        r.position.copy(_rp); _gp.set(_rd.x, _rd.y, _rd.z * 0.35).normalize();       // side-on enough to see what it is
+        r.quaternion.slerp(_rq.setFromUnitVectors(_up, _gp), Math.min(1, dt * 10));
+        const size = (0.7 + 0.25 * tree.scale.x) * (0.3 + 0.7 * smooth01(0, 0.1, p)); r.scale.setScalar(size);
+        u.fire.scale.set(1, 0.9 + 0.25 * Math.sin(now * 31) + 0.15 * Math.sin(now * 47), 1); u.halo.scale.setScalar(1.45 + 0.12 * Math.sin(now * 9));
+        for (u.left += step; u.left > 0.2; u.left -= 0.2) { _gp.copy(_rp).addScaledVector(_rd, -(0.6 * size + u.left)); dropConfetti(_gp, _rd); }
+      }
+    }
+
     // ---- tap vs. pan input ----
     const pan = {
-      down: false, active: false, pointerId: null,
+      down: false, active: false, pointerId: null, gift: null,
       sx: 0, sy: 0,            // press-start client position
       x: 0, y: 0,              // pointer as -1..1 from screen center
       vx: 0, vy: 0,            // smoothed normalized velocity (/sec)
@@ -1538,13 +2036,16 @@
       pan.lastCX = e.clientX; pan.lastCY = e.clientY; pan.lastT = performance.now();
       pan.vx = pan.vy = 0; pan.lastDir = 0;
       const p = normPos(e.clientX, e.clientY); pan.x = p.x; pan.y = p.y;
+      const g = giftAt(e.clientX, e.clientY);
+      hold = g && !g.want ? { g, t: performance.now() } : null; pan.gift = g && g.want ? g : null;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     }
 
     function onMove(e) {
       if (!pan.down || e.pointerId !== pan.pointerId) return;
-      if (!pan.active && Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) > PAN_THRESH) {
+      if (!pan.active && Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) > (hold ? PAN_THRESH * 2 : PAN_THRESH)) {
         pan.active = true;      // upgrade a held press into a pan
+        hold = null;
         action = null;          // cancel any in-flight tap animation
         hintEl.classList.add('gone');
       }
@@ -1570,11 +2071,14 @@
       if (!pan.down || e.pointerId !== pan.pointerId) return;
       pan.down = false;
       try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-      if (!pan.active) { poke(); return; }   // no real movement -> it was a tap
+      if (hold && performance.now() - hold.t > HOLD_MS) { popGift(hold.g); return; }   // held long enough, but between frames
+      hold = null;
+      if (!pan.active) { if (pan.gift) { if (pan.gift.want) shutGift(pan.gift); } else poke(); return; }   // no real movement -> it was a tap (on an open present: close it)
       releasePan();
     }
 
     function onCancel() {
+      hold = null;
       if (!pan.down) return;
       pan.down = false;
       if (pan.active) releasePan();
@@ -1605,16 +2109,22 @@
       pan.wiggle = 0;
     }
 
+    function setMuted(v) {
+      muted = v; muteEl.textContent = muted ? '🔇' : '🔊';
+      if (song && song.out) song.out.gain.value = muted ? 0 : SONG_VOL;
+    }
     muteEl.addEventListener('click', () => {
-      muted = !muted;
-      muteEl.textContent = muted ? '🔇' : '🔊';
+      setMuted(!muted);
       if (!muted) { initAudio(); tone(880, 0.1, { type: 'sine', gain: 0.3 }); }
     });
+    // phones only let sound start as a finger lifts, and holding a present starts its song before that
+    ['pointerup', 'touchend'].forEach(ev => window.addEventListener(ev, () => { if (audio && audio.state !== 'running') initAudio(); }, true));
 
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    canvas.addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse') e.preventDefault(); });   // long press on Android
 
     // live goofy pose while a pan/drag is happening
     function applyPanLive(now) {
@@ -1859,6 +2369,9 @@
       const big = Math.max(smiley.scale.x, smiley.scale.y, smiley.scale.z);
       _probe[0].p.copy(smiley.position); _probe[0].r = 2.25 * big;
       hatProbe.getWorldPosition(_probe[1].p); _probe[1].r = season === 'summer' ? 0 : 1.6 * big;
+      updateWind(dt, now);
+      updateGifts(dt, now);
+      updateRockets(dt, now);
       for (const p of HERO[season]) {
         keepClear(p, dt);
         if (p.userData.sway) p.rotation.z = Math.sin(now * 1.1 + p.userData.side) * 0.035;
@@ -1868,8 +2381,10 @@
       for (const m of confetti) {
         if (m.userData.life <= 0) continue;
         m.userData.life -= dt;
-        m.userData.vel.y -= 12 * dt;
+        m.userData.vel.y -= m.userData.g * dt;
+        if (m.userData.drag) m.userData.vel.multiplyScalar(1 - m.userData.drag * dt);
         m.position.addScaledVector(m.userData.vel, dt);
+        m.scale.setScalar(m.userData.size * Math.min(1, Math.max(0.01, m.userData.life * 4)));
         m.rotation.x += m.userData.spin.x * dt;
         m.rotation.y += m.userData.spin.y * dt;
         m.rotation.z += m.userData.spin.z * dt;
@@ -1911,6 +2426,16 @@
         if (!m.visible) continue;
         const u = m.userData;
         m.material.color.copy(u.col).multiply(partTint);
+        if (gusts.length) {
+          const w = windAt(m.position.x, m.position.z, now), l = Math.hypot(w.x, w.z);
+          if (u.phys) {
+            if (u.rest > 0.6 && l > 0.06) { u.rest = 0; u.vel.set(w.x * 12, rnd(1.6, 2.8), w.z * 8); }   // whisked back up off the ground
+            else if (!u.rest) { u.vel.x += w.x * dt * 45; u.vel.z += w.z * dt * 25; u.vel.y += l * dt * 28; }
+          } else if (l) {
+            m.position.x += w.x * dt * 22; m.position.z += w.z * dt * 12; m.position.y += l * dt * 6; m.rotation.z -= w.x * dt * 30;
+            const edge = view.hw * 1.35; if (Math.abs(m.position.x) > edge) m.position.x = -Math.sign(m.position.x) * edge * 0.98;
+          }
+        }
         if (u.rest > 0) {                                        // a landed leaf lies there a while, then makes way
           u.rest -= dt; if (u.rest < 0.5) m.scale.setScalar(Math.max(0.001, u.size * u.rest * 2));
           if (u.rest <= 0) spawnAmbient(m);
@@ -1977,6 +2502,7 @@
           const u = b.userData;
           u.phase += u.speed * dt; u.flap += dt * 14;
           b.position.set((u.cx + Math.cos(u.phase) * u.rx) * Math.min(4.5, view.hw), u.cy + Math.sin(u.phase * 1.3) * u.ry, 3.1 + Math.sin(u.phase) * 0.5);
+          u.wind.x = b.position.x; swing(u.wind, dt, now); b.position.x += u.wind.bx * 6; b.position.y += Math.hypot(u.wind.bx, u.wind.bz) * 2.5;   // tossed about
           const f = Math.sin(u.flap) * 0.9;
           u.lw.rotation.y = f; u.rw.rotation.y = -f;
           b.rotation.z = Math.cos(u.phase) * 0.3;
@@ -1993,7 +2519,7 @@
       for (const c of clouds) {
         const u = c.userData, far = view.D + 32, k = view.aspect < 0.8 ? 0.62 : 1, edge = 1 + 3.4 * u.s * k / (view.t * view.aspect * far);
         u.nx += u.drift * dt / Math.max(0.5, view.aspect); if (u.nx > edge) u.nx = -edge;
-        placeOnScreen(c, u.nx, u.ny, far); c.scale.setScalar(u.s * k * 1.15);
+        u.wind.x = u.nx * 8; swing(u.wind, dt, now); placeOnScreen(c, u.nx + u.wind.bx * 0.9, u.ny, far); c.scale.setScalar(u.s * k * 1.15);
       }
       if (season === 'winter') {                                 // fairy lights shimmer along the tree
         const col = treeLights.halo.geometry.attributes.color;
@@ -2008,7 +2534,7 @@
         tree.userData.star.rotation.y = Math.sin(now * 0.7) * 0.35;
       } else if (season === 'summer') {                          // a lazy swell
         const p = seaGeo.attributes.position;
-        for (let i = 0; i < p.count; i++) p.setY(i, 0.2 * Math.sin(seaBase[i * 3] * 0.42 + now * 0.9) * Math.cos(seaBase[i * 3 + 2] * 0.6 + now * 0.7));
+        for (let i = 0; i < p.count; i++) p.setY(i, (0.2 + 0.14 * chop) * Math.sin(seaBase[i * 3] * 0.42 + now * 0.9) * Math.cos(seaBase[i * 3 + 2] * 0.6 + now * 0.7));
         p.needsUpdate = true;
       }
 
