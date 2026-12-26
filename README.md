@@ -1,0 +1,19 @@
+# Goofy Smiley
+
+A low-poly smiley you can poke, fling and tickle. It dresses for the season and follows your local time of day.
+
+![The smiley in winter, spring, summer and autumn](preview.jpg)
+
+## Things to try
+
+- **Tap** for a random reaction. Every 25 taps sets off a party.
+- **Swipe** in any direction to send it tumbling that way.
+- **Drag** to stretch it, or wiggle side to side to tickle it.
+- In autumn, leaves bounce off its face, and 100 taps turns it into a jack-o'-lantern.
+
+The season and time of day come from your device. To pick them yourself, add them to the link:
+`?season=spring|summer|autumn|winter` and `&time=day|night`.
+
+## How it's built
+
+One `index.html` with no build step. [Three.js](https://threejs.org) r128 loads from cdnjs. All models are built in code, and all sound is synthesized with the Web Audio API.
