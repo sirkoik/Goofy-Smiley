@@ -6,10 +6,10 @@ A low-poly smiley you can poke, fling and tickle. It dresses for the season and 
 
 ## Things to try
 
-- **Tap** for a random reaction. Every 25 taps sets off a party.
+- **Tap** for a random reaction. The number at the top counts your swipes and pokes. Every 25 set off a party and make it dance.
 - **Swipe** in any direction to send it tumbling that way.
 - **Drag** to stretch it, or wiggle side to side to tickle it.
-- In autumn, leaves bounce off its face, and 100 taps turns it into a jack-o'-lantern.
+- In autumn, leaves bounce off its face, and 100 swipes and pokes turn it into a jack-o'-lantern.
 - In winter, **press and hold** a present under the tree to hear a carol.
 - On **New Year's Eve** it puts on a party hat and glasses with the new year on them, and counts down to midnight. Tap the number to count in seconds or milliseconds instead. Stay up for the rockets and fireworks, which carry on in the sky all New Year's Day.
 - **Settings** (the gear) has a Christmas playlist and a wind control. Try holding a present while the playlist is on.
