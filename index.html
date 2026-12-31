@@ -23,7 +23,7 @@
     touch-action: manipulation;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;   /* long presses open presents */
   }
-  #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; height: 100dvh; z-index: 0; }
+  #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; height: 100dvh; z-index: 0; touch-action: none; }   /* or the browser takes swipes for scrolling and cancels them */
   /* As an installed app, an iPhone starts the page one status bar short, with a blank strip at the bottom. It only gives it
      the whole screen if the page itself is that tall, and 100vh is the one height that says so. (WebKit bugs 301108, 313800) */
   @media (display-mode: standalone), (display-mode: fullscreen) {
