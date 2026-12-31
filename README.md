@@ -11,11 +11,14 @@ A low-poly smiley you can poke, fling and tickle. It dresses for the season and 
 - **Drag** to stretch it, or wiggle side to side to tickle it.
 - In autumn, leaves bounce off its face, and 100 taps turns it into a jack-o'-lantern.
 - In winter, **press and hold** a present under the tree to hear a carol.
+- On **New Year's Eve** it puts on a party hat and glasses with the new year on them, and counts down to midnight. Stay up for the rockets and fireworks, which carry on in the sky all New Year's Day.
 - **Settings** (the gear) has a Christmas playlist and a wind control. Try holding a present while the playlist is on.
 - **Install it:** Settings has an **Install app** button where the browser allows it. On an iPhone, tap Share, then Add to Home Screen. It works offline too.
 
 The season and time of day come from your device. To pick them yourself, add them to the link:
 `?season=spring|summer|autumn|winter` and `&time=day|night`.
+
+To see New Year early, add `?newyear=75` (75 seconds before midnight, or any number you like), `?newyear=eve` or `?newyear=day`.
 
 ## How it's built
 

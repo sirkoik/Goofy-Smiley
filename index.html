@@ -37,6 +37,7 @@
     transition: opacity .5s ease; pointer-events: none; user-select: none;
   }
   #hint.gone { opacity: 0; }
+  .counting #hint { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 52px); }   /* the countdown stands where it usually is */
   #counter {
     position: fixed; top: env(safe-area-inset-top, 14px); left: 0; right: 0;
     text-align: center; color: #ffffff; opacity: .85;
@@ -867,7 +868,7 @@
       for (const e of eyes) e.visible = false;
       for (const b of brows) b.visible = false;
       cheeks.visible = false;
-      beanie.visible = false;   // stem takes the hat's place
+      beanie.visible = false; if (partyWear) partyWear.visible = false;   // stem takes the hat's place
       jack.visible = true;
       // candle-glow flicker: layered waves + a touch of randomness
       const f = 0.86 + Math.sin(now * 9) * 0.12 + Math.sin(now * 23.7) * 0.06 + (Math.random() - 0.5) * 0.05;
@@ -1114,6 +1115,57 @@
       g.userData = { fire, halo, t: 0, sx: 0, sy: 0, z0: 0, z: 0, left: 0 };
       return g;
     }
+    // ---- New Year: block digits, 3 wide and 5 tall, each an outline and any holes. They make the countdown and the party glasses. ----
+    const GLYPHS = (() => {
+      const six = [[[0.8, 0], [2.2, 0], [3, 0.8], [3, 2.4], [2.2, 3.2], [1, 3.2], [1, 3.7], [1.3, 4], [2.7, 4], [2.7, 5], [0.8, 5], [0, 4.2], [0, 0.8]], [[1, 1.25], [1.25, 1], [1.75, 1], [2, 1.25], [2, 1.95], [1.75, 2.2], [1, 2.2]]];
+      return {
+        0: [[[0.8, 0], [2.2, 0], [3, 0.8], [3, 4.2], [2.2, 5], [0.8, 5], [0, 4.2], [0, 0.8]], [[1.05, 1.25], [1.25, 1.05], [1.75, 1.05], [1.95, 1.25], [1.95, 3.75], [1.75, 3.95], [1.25, 3.95], [1.05, 3.75]]],
+        1: [[[0.4, 0], [2.7, 0], [2.7, 1], [2.1, 1], [2.1, 5], [1.2, 5], [0.4, 4.2], [0.4, 3.1], [1.05, 3.1], [1.05, 1], [0.4, 1]]],
+        2: [[[0, 0], [3, 0], [3, 1], [1.45, 1], [3, 2.75], [3, 4.2], [2.2, 5], [0.8, 5], [0, 4.2], [0, 3.3], [1, 3.3], [1, 3.75], [1.25, 4], [1.75, 4], [2, 3.75], [2, 3.05], [0, 0.95]]],
+        3: [[[0.8, 0], [2.2, 0], [3, 0.8], [3, 2.1], [2.6, 2.5], [3, 2.9], [3, 4.2], [2.2, 5], [0.8, 5], [0, 4.2], [0, 3.5], [1, 3.5], [1, 3.75], [1.25, 4], [1.75, 4], [2, 3.75], [2, 3.2], [1.75, 3], [1.1, 3], [1.1, 2], [1.75, 2], [2, 1.8], [2, 1.25], [1.75, 1], [1.25, 1], [1, 1.25], [1, 1.5], [0, 1.5], [0, 0.8]]],
+        4: [[[1.7, 0], [2.75, 0], [2.75, 1.1], [3.1, 1.1], [3.1, 2.05], [2.75, 2.05], [2.75, 5], [1.5, 5], [0, 2.1], [0, 1.1], [1.7, 1.1]], [[1.05, 2.05], [1.7, 2.05], [1.7, 3.4]]],
+        5: [[[0.8, 0], [2.2, 0], [3, 0.8], [3, 2.4], [2.2, 3.2], [1, 3.2], [1, 4], [2.8, 4], [2.8, 5], [0, 5], [0, 2.25], [1.7, 2.25], [2, 1.95], [2, 1.25], [1.75, 1], [1.25, 1], [1, 1.25], [1, 1.5], [0, 1.5], [0, 0.8]]],
+        6: six,
+        7: [[[0, 5], [3, 5], [3, 4.1], [1.7, 0], [0.6, 0], [1.85, 4], [0, 4]]],
+        8: [[[0.8, 0], [2.2, 0], [3, 0.8], [3, 2], [2.6, 2.5], [3, 3], [3, 4.2], [2.2, 5], [0.8, 5], [0, 4.2], [0, 3], [0.4, 2.5], [0, 2], [0, 0.8]], [[1, 1.2], [1.2, 1], [1.8, 1], [2, 1.2], [2, 1.8], [1.8, 2], [1.2, 2], [1, 1.8]], [[1, 3.2], [1.2, 3], [1.8, 3], [2, 3.2], [2, 3.8], [1.8, 4], [1.2, 4], [1, 3.8]]],
+        9: six.map(p => p.map(([x, y]) => [3 - x, 5 - y]))
+      };
+    })();
+    function glyphShapes(ch) {
+      const trace = (o, pts) => { pts.forEach(([x, y], i) => o[i ? 'lineTo' : 'moveTo'](x, y)); o.closePath(); return o; };
+      if (ch === ':') return [0.7, 3.1].map(y => trace(new THREE.Shape(), [[0.2, y], [0.9, y], [1.1, y + 0.2], [1.1, y + 1], [0.9, y + 1.2], [0.2, y + 1.2], [0, y + 1], [0, y + 0.2]]));
+      const [out, ...holes] = GLYPHS[ch], shape = trace(new THREE.Shape(), out); holes.forEach(h => shape.holes.push(trace(new THREE.Path(), h))); return [shape];
+    }
+    const glyphWidth = ch => ch === ':' ? 1.1 : 3;
+    // what the smiley wears: a paper cone hat, and glasses with the year standing on the rims
+    function makePartyWear(year) {
+      const seed = _seed, g = new THREE.Group(), BLUE = 0x3a3fd4, PINK = 0xff2f76, GOLD = 0xffc928;
+      let k = kit(); const R = 0.95, H = 1.55, slope = Math.atan(R / H);
+      for (let i = 0; i < 5; i++) k.add(new THREE.CylinderGeometry(R * (1 - (i + 1) / 5), R * (1 - i / 5), H / 5, 12, 1, true), i % 2 ? 0x5a5ff0 : BLUE, 0, H * (i + 0.5) / 5, 0);
+      [[0.1, 0.3, 0.17], [1.15, 0.42, 0.15], [-0.95, 0.5, 0.16], [0.35, 0.85, 0.12], [2.3, 0.3, 0.16], [3.5, 0.45, 0.16], [4.4, 0.75, 0.13]].forEach(([a, y, r], i) => {
+        const o = new THREE.Object3D(), out = R * (1 - y / H) + 0.01; o.position.set(Math.sin(a) * out, y, Math.cos(a) * out); o.rotation.set(-slope, a, 0, 'YXZ'); o.updateMatrix();
+        k.add(new THREE.ExtrudeGeometry(starShape(r, r * 0.45), { depth: 0.04, bevelEnabled: false }), i % 3 === 1 ? 0xffffff : GOLD, 0, 0, 0, { rz: i, parent: o.matrix });
+      });
+      k.add(jitter(new THREE.TorusGeometry(R, 0.15, 6, 18), 0.12), PINK, 0, 0.02, 0, { rx: Math.PI / 2, vary: 0.2 });
+      for (let i = 0; i < 26; i++) {                             // a tinsel burst on top
+        const y = 1 - 2 * (i + 0.5) / 26, a = i * 2.4, r = Math.sqrt(1 - y * y), o = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r))).setPosition(0, H, 0);
+        k.add(new THREE.ConeGeometry(0.055, 0.36, 4), [PINK, GOLD, 0xffffff][i % 3], 0, 0.16, 0, { parent: o });
+      }
+      const hat = k.mesh(); hat.position.set(0.14, 1.68, -0.1); hat.rotation.set(-0.08, 0, -0.17); g.add(hat);
+      k = kit(); const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), D = 0.13;
+      [-1, 1].forEach((sd, i) => {
+        k.add(new THREE.TorusGeometry(0.57, 0.085, 6, 18), BLUE, sd * 0.7, 0.5, 0).add(box(0.1, 0.13, 1.5), BLUE, sd * 1.5, 0.6, -0.68, { ry: -sd * 0.3 });
+        [0, 1].forEach(j => {
+          const shapes = glyphShapes(String(year)[i * 2 + j]), at = [sd * 0.7 + (j - 0.5) * 0.53 - 1.5 * D, 1.04, 0], o = { s: D, vary: 0.02 };
+          k.add(new THREE.ExtrudeGeometry(shapes, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.5, bevelSegments: 1 }), 0xffffff, at[0], at[1], -0.06, o);
+          k.add(new THREE.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.08, bevelSegments: 1 }), PINK, at[0], at[1], 0.03, o);
+        });
+      });
+      k.add(box(0.32, 0.12, 0.12), BLUE, 0, 0.6, 0.02);
+      const glasses = litMesh(k); glasses.castShadow = true; glasses.position.z = 2.2; g.add(glasses);
+      g.visible = false; smiley.add(g); _seed = seed; return g;
+    }
+
     function makeTree() {
       const g = sway(null, 0.85), top = g.userData.top, k = kit();
       addPine(k, 0, 0, 0, 1, 0x2a8a5c, 0.44, 0.2);
@@ -1346,6 +1398,17 @@
     // a link can pick the scene too, e.g. ?season=autumn&time=night (not saved)
     const linkOpts = new URLSearchParams(location.search);
     const fromLink = (k, ok) => ok.includes(linkOpts.get(k)) ? linkOpts.get(k) : null;
+    // ?newyear=75 starts 75 seconds before midnight on New Year's Eve; ?newyear=eve is that afternoon and ?newyear=day the day after
+    const clockShift = (() => {
+      const v = linkOpts.get('newyear'), secs = { eve: 9 * 3600, day: -12 * 3600 }[v] || Math.max(0, +v || 0);
+      return secs ? new Date(new Date().getFullYear() + 1, 0, 1).getTime() - secs * 1000 - Date.now() : 0;
+    })();
+    const today = () => new Date(Date.now() + clockShift);
+    function partyNow() {                                // which day it is, the year being welcomed, and ms left until it starts
+      const d = today(), y = d.getFullYear(), md = d.getMonth() * 100 + d.getDate();
+      return md === 1131 ? { mode: 'eve', year: y + 1, left: new Date(y + 1, 0, 1) - d } : md === 1 ? { mode: 'day', year: y, left: 0 } : { mode: '', year: 0, left: 0 };
+    }
+    let party = partyNow(), partyWear = null;
     let seasonSetting = fromLink('season', ['spring', 'summer', 'autumn', 'winter']) || safeGet('season') || 'auto';
     let timeSetting = fromLink('time', ['day', 'night']) || safeGet('time') || 'auto';
     const WINDS = { off: 0, gentle: 0.5, breezy: 1, gusty: 1.5 };
@@ -1362,14 +1425,14 @@
     const currentHemisphere = () => hemiSetting === 'auto' ? detectHemisphere() : hemiSetting;
     const FLIP = { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' };
     function computeAutoSeason() {
-      const m = new Date().getMonth() + 1;
+      const m = today().getMonth() + 1;
       const s = (m >= 3 && m <= 5) ? 'spring' : (m >= 6 && m <= 8) ? 'summer' : (m >= 9 && m <= 11) ? 'autumn' : 'winter';
       return currentHemisphere() === 'south' ? FLIP[s] : s;
     }
     const currentSeason = () => seasonSetting === 'auto' ? computeAutoSeason() : seasonSetting;
     // continuous daylight: 1 = full day, 0 = night, with dawn/dusk ramps
     function clockDayFactor() {
-      const d = new Date(); const h = d.getHours() + d.getMinutes() / 60;
+      const d = today(); const h = d.getHours() + d.getMinutes() / 60;
       if (h < 5 || h >= 21) return 0;
       if (h < 7) return (h - 5) / 2;             // dawn 5–7
       if (h < 18) return 1;                      // day
@@ -1425,11 +1488,7 @@
     function applySeason(s) {
       season = s;
       confettiColors = SEASON_PALETTE[s];
-      santaHat.visible = s === 'winter';
-      sunglasses.visible = s === 'summer';
-      beanie.visible = s === 'autumn';
-      flowerAcc.visible = s === 'spring';
-      hatProbe.position.set(s === 'winter' ? 0.65 : 0, s === 'summer' ? 0 : 1.9, 0);
+      getDressed();
       for (const k in scenery) scenery[k].visible = k === s;
       for (const k in HERO) for (const p of HERO[k]) p.visible = k === s;
       sea.visible = s === 'summer'; hillCaps.visible = s === 'winter';
@@ -1437,6 +1496,15 @@
       for (const b of butterflies) b.visible = s === 'spring';
       milestoneEl.style.setProperty('--ink', { winter: '#c22b3a', spring: '#c2417c', summer: '#0b7f98', autumn: '#a8461a' }[s]);
       initAmbientForSeason(s);
+    }
+    // the season's hat or shades, or party wear for New Year's Eve and Day
+    function getDressed() {
+      const s = season, on = !!party.mode;
+      if (on && (!partyWear || partyWear.userData.year !== party.year)) { if (partyWear) smiley.remove(partyWear); partyWear = makePartyWear(party.year); partyWear.userData.year = party.year; }
+      santaHat.visible = s === 'winter' && !on; sunglasses.visible = s === 'summer' && !on; beanie.visible = s === 'autumn' && !on; flowerAcc.visible = s === 'spring' && !on;
+      if (partyWear) partyWear.visible = on;
+      document.body.classList.toggle('counting', on);
+      hatProbe.position.set(s === 'winter' && !on ? 0.65 : 0, s === 'summer' && !on ? 0 : 1.9, 0);
     }
     const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
     const themeMeta = document.querySelector('meta[name=theme-color]');
@@ -1739,10 +1807,10 @@
       [[0, 1.5], [2.1, 0.5], [2.9, 1.1], [4.5, 0.9]].forEach(([a, len]) => arc(0.36, 0.05, '#c22b3a', a, a + len));
     });
 
-    const rocketSfx = () => {
-      noise(2.3, { filter: 'bandpass', freq: 260, freqTo: 2600, gain: 0.55 }); noise(0.5, { filter: 'lowpass', freq: 220, gain: 0.7 });
-      tone(180, 1.9, { type: 'square', to: 1500, gain: 0.09 });
-      [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, 0.16, { type: 'square', gain: 0.06, when: 0.7 + i * 0.16 }));
+    const rocketSfx = v => {
+      noise(2.3, { filter: 'bandpass', freq: 260, freqTo: 2600, gain: 0.55 * v }); noise(0.5, { filter: 'lowpass', freq: 220, gain: 0.7 * v });
+      tone(180, 1.9, { type: 'square', to: 1500, gain: 0.09 * v });
+      [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, 0.16, { type: 'square', gain: 0.06 * v, when: 0.7 + i * 0.16 }));
     };
     const giftSfx = () => { noise(0.12, { filter: 'highpass', freq: 1800, gain: 0.3 }); tone(260, 0.16, { type: 'square', to: 900, gain: 0.22 }); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.12, { type: 'square', gain: 0.12, when: 0.14 + i * 0.06 })); };
     const giftShutSfx = () => { tone(1200, 0.22, { type: 'square', to: 300, gain: 0.14 }); tone(150, 0.1, { type: 'triangle', to: 80, gain: 0.5, when: 0.3 }); };
@@ -1799,21 +1867,25 @@
       winter: ['Winter wonderland!', 'Snow much fun!', 'Frosty fiesta!', 'Sleigh all day!', 'Chill thrill!', 'Ho ho whoa!']
     };
     // soft colored washes: at most ~2.5 a second, and none for people who ask for reduced motion
+    function wash(color, peak) {
+      if (calmMotion) return;
+      flashEl.style.background = 'radial-gradient(circle at 50% 45%, ' + color + ' 0%, transparent 75%)';
+      flashEl.animate([{ opacity: 0 }, { opacity: peak, offset: 0.2 }, { opacity: 0 }], { duration: 640, easing: 'ease-out' });
+    }
     function screenBurst(count, tier) {
       if (calmMotion) return;
       const cols = ['#ff5a7a', '#ffd23f', '#4fe0c0', '#7a9df0', '#a66bff', '#ff9f43'];
       const peak = Math.min(0.5, 0.3 + tier * 0.05), n = Math.min(count, 5);
       let i = 0;
       (function flash() {
-        flashEl.style.background = 'radial-gradient(circle at 50% 45%, ' + cols[i % cols.length] + ' 0%, transparent 75%)';
-        flashEl.animate([{ opacity: 0 }, { opacity: peak, offset: 0.2 }, { opacity: 0 }], { duration: 640, easing: 'ease-out' });
+        wash(cols[i % cols.length], peak);
         if (++i < n) setTimeout(flash, 400);
       })();
     }
-    function showMilestone(n, tier, forced) {
+    function showMilestone(n, tier, forced, pill) {
       const pool = tier >= 3 ? BIG_MESSAGES : (SEASON_MESSAGES[season] || MESSAGES);
       const msg = forced || pool[(Math.random() * pool.length) | 0];
-      milestoneEl.innerHTML = msg + '<br><span class="ms-num">' + n + ' taps</span>';
+      milestoneEl.innerHTML = msg + '<br><span class="ms-num">' + (pill || n + ' taps') + '</span>';
       milestoneEl.style.color = tier >= 3 ? '#ffe98a' : '#ffffff';
       const peak = tier >= 3 ? 1.1 : 1;
       milestoneEl.animate([
@@ -1989,21 +2061,23 @@
     }
 
     // ---- a rocket's flight: out of the present, up past the face with room to spare, and away through the sky ----
-    const rockets = [makeRocket(), makeRocket()], FLIGHT = 2.7, ROCKET_R = 0.85;
+    const rockets = Array.from({ length: 6 }, makeRocket), FLIGHT = 2.7, ROCKET_R = 0.85;
     const _rp = new THREE.Vector3(), _rd = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _rq = new THREE.Quaternion();
     // the point at this height z that shows up at (sx, sy) on the screen
     const screenAt = (sx, sy, z, out) => { out.set(sx, sy, 0.5).unproject(camera).sub(camera.position); return out.multiplyScalar((z - camera.position.z) / out.z).add(camera.position); };
-    function launchRocket(g) {
+    // on its own it flies off the top; at midnight (show) each keeps to its own lane and bursts up in the sky
+    function launchRocket(g, show) {
       const r = rockets.find(q => !q.visible); if (!r) return;
       const u = r.userData; g.p.updateWorldMatrix(true, false); r.position.set(0, g.h * 0.7, 0).applyMatrix4(g.p.matrixWorld); u.z = u.z0 = r.position.z;
-      _rp.copy(r.position).project(camera); u.sx = _rp.x; u.sy = _rp.y; u.t = u.left = 0; r.visible = true; r.scale.setScalar(0.01); r.quaternion.identity();
-      rocketSfx();
+      _rp.copy(r.position).project(camera); u.sx = _rp.x; u.sy = _rp.y; u.t = u.left = 0; u.lane = show ? rnd(0.5, 0.9) : 0.66; u.top = show ? rnd(0.6, 0.86) : 9; r.visible = true; r.scale.setScalar(0.01); r.quaternion.identity();
+      rocketSfx(show ? 0.4 : 1);
     }
     function updateRockets(dt, now) {
       for (const r of rockets) {
         if (!r.visible) continue;
         const u = r.userData; u.t += dt; if (u.t >= FLIGHT) { r.visible = false; continue; }
-        const p = Math.pow(u.t / FLIGHT, 2.1), sy = u.sy + (1.75 - u.sy) * p, side = u.sx < 0 ? -1 : 1, sx = u.sx + (side * Math.max(0.66, Math.abs(u.sx)) - u.sx) * smooth01(0.02, 0.4, p);
+        const p = Math.pow(u.t / FLIGHT, 2.1), sy = u.sy + (1.75 - u.sy) * p, side = u.sx < 0 ? -1 : 1; if (sy > u.top) { r.visible = false; screenAt(u.sx + (side * Math.max(u.lane, Math.abs(u.sx)) - u.sx), sy, -9, _rp); burst(_rp, 'ball', 3.4); burstConfetti(14, r.position); continue; }
+        const sx = u.sx + (side * Math.max(u.lane, Math.abs(u.sx)) - u.sx) * smooth01(0.02, 0.4, p);
         const want = sy > 0.5 ? -4 : u.z0 + 0.6 * smooth01(0, 0.06, p); u.z += (want - u.z) * Math.min(1, dt * (want < u.z ? 2.5 : 9));
         screenAt(sx, sy, u.z, _rp);
         for (let i = 0; i < 3; i++) for (const f of _probe) if (f.r > 0) {      // swing out in front of the face
@@ -2017,6 +2091,137 @@
         u.fire.scale.set(1, 0.9 + 0.25 * Math.sin(now * 31) + 0.15 * Math.sin(now * 47), 1); u.halo.scale.setScalar(1.45 + 0.12 * Math.sin(now * 9));
         for (u.left += step; u.left > 0.2; u.left -= 0.2) { _gp.copy(_rp).addScaledVector(_rd, -(0.6 * size + u.left)); dropConfetti(_gp, _rd); }
       }
+    }
+
+    // ---- New Year's Eve and Day: a countdown in big 3D digits, a show at midnight, and fireworks in the sky all the next day ----
+    const signMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), signGeos = {};
+    function signGeo(ch) {                               // gold in front, red down the sides, snow on top; painted light, so it's bright at night
+      if (signGeos[ch]) return signGeos[ch];
+      const g = new THREE.ExtrudeGeometry(glyphShapes(ch), { depth: 1.5, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.14, bevelSegments: 1 }).translate(-glyphWidth(ch) / 2, 0, -0.75);
+      g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, c = [], lo = new THREE.Color(0xff9a14), hi = new THREE.Color(0xffe352), col = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
+        if (nz > 0.97) col.copy(lo).lerp(hi, p.getY(i) / 5); else if (ny > 0.5) col.setHex(0xffffff); else if (nz > 0.3) col.setHex(ny < -0.3 ? 0xe07a10 : 0xfff0b0); else col.setHex(0xd0213c).multiplyScalar(0.8 + 0.2 * Math.abs(nx) + 0.35 * Math.min(0, ny));
+        c.push(col.r, col.g, col.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return signGeos[ch] = g;
+    }
+    const sign = new THREE.Group(), signGlow = glowSprite(0xffb52e, 1, 0); sign.visible = false; scene.add(sign);
+    signGlow.position.set(0, 2.5, -1.5); sign.add(signGlow); sign.userData = { text: '', units: 1, floats: false };
+    const signSlots = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), signMat); m.castShadow = true; m.visible = false; m.userData = { ch: '', hop: 0 }; sign.add(m); return m; });
+    function setSign(text) {
+      const u = sign.userData; if (text === u.text) return;
+      const refit = text.length !== u.text.length, gap = 0.6; let x = 0; for (const ch of text) x += glyphWidth(ch) + gap;
+      u.text = text; u.units = x - gap; x = -u.units / 2;
+      signSlots.forEach((m, i) => {
+        const ch = text[i]; m.visible = !!ch; if (!ch) { m.userData.ch = ''; return; }
+        if (m.userData.ch !== ch) { m.userData.ch = ch; m.userData.hop = 1; m.geometry = signGeo(ch); }
+        m.position.x = x + glyphWidth(ch) / 2; x += glyphWidth(ch) + gap;
+      });
+      if (refit) placeSign();
+    }
+    // It stands in front of the face, at the bottom of the screen. Where the ground there is too close to the face, it floats nearer to us.
+    function placeSign() {
+      const u = sign.userData, few = u.text.length < 3, wide = view.aspect > 0.8, home = tree.userData.home, low = wide || view.aspect < 0.5 ? -0.89 : -0.93;
+      let tall = wide ? (few ? 0.142 : 0.13) : few ? 0.12 : 0.1;
+      const front = _gp.set(home.x, GROUND_Y, home.z + 1.25 * tree.scale.x).project(camera).y;
+      if (!wide) tall = Math.min(tall, Math.max(0.055, (front - low) / 2));                             // stay below the presents
+      groundAt(0, low, _gp); const z = Math.max(4.6, _gp.z); u.floats = z > _gp.z + 0.05; screenAt(0, low, z, sign.position); u.y = sign.position.y;
+      const screenH = 2 * view.t * _gp.copy(sign.position).applyMatrix4(camera.matrixWorldInverse).z * -1;
+      sign.scale.setScalar(Math.min(tall * screenH / 5, 0.9 * screenH * view.aspect / u.units)); signGlow.scale.set(u.units * 1.9, 13, 1);
+    }
+    const countText = n => { const h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, two = v => String(v).padStart(2, '0'); return h ? h + ':' + two(m) + ':' + two(n % 60) : n >= 60 ? m + ':' + two(n % 60) : String(n); };
+
+    // the fireworks: low-poly sparks that stretch the way they fly, all in one mesh
+    const EMBERS = 1000, embers = [], emberMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ fog: false }), EMBERS);
+    for (let i = 0; i < EMBERS; i++) { embers.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), col: new THREE.Color(), life: 0, max: 1, size: 0.1, g: 1, drag: 1 }); emberMesh.setColorAt(i, embers[i].col); }
+    emberMesh.frustumCulled = false; emberMesh.count = 0; scene.add(emberMesh);
+    const flares = Array.from({ length: 6 }, () => { const f = glowSprite(0xffffff, 1, 0); f.visible = false; scene.add(f); return f; });
+    const shells = [], FIRE = [0xff3355, 0xffc21a, 0x25d366, 0x3aa0ff, 0xb45cff, 0xff7a1a, 0xff5fb0];
+    let emberAt = 0, flareAt = 0, nextShell = 0, show = null, lastCount = -1;
+    const _ex = new THREE.Vector3(), _em = new THREE.Matrix4(), _es = new THREE.Vector3(), _eu = new THREE.Vector3(), _eq = new THREE.Quaternion();
+    function ember(p, x, y, z, color, size, life, g, drag) {
+      const e = embers[emberAt]; emberAt = (emberAt + 1) % EMBERS;
+      e.p.copy(p); e.v.set(x, y, z); e.col.setHex(color); e.size = size; e.life = e.max = life; e.g = g; e.drag = drag;
+    }
+    const fireVol = () => show ? (song ? 0.45 : 0.8) : song ? 0 : 0.2;        // just faint pops on New Year's Day, and none over a song
+    function burst(p, kind, r) {
+      const a = FIRE[(Math.random() * FIRE.length) | 0], b = Math.random() < 0.5 ? 0xffffff : FIRE[(Math.random() * FIRE.length) | 0], D = 2.4, v = r * D, dot = (x, y, z, c, s, life) => ember(p, x * v, y * v, z * v, c, s, life, 0.9, D);
+      const round = (n, k, c, s) => { for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, t = i * 2.4, q = Math.sqrt(1 - y * y), w = k * rnd(0.88, 1.08); dot(Math.cos(t) * q * w, y * w, Math.sin(t) * q * w, c, s, rnd(1.2, 1.9)); } };
+      if (kind === 'ball') { round(64, 1, a, 0.19); round(24, 0.5, b, 0.15); }
+      else if (kind === 'ring') { const tx = rnd(-0.9, 0.9), tz = rnd(-0.6, 0.6); for (let i = 0; i < 44; i++) { const t = i / 44 * 6.283; _ex.set(Math.cos(t), 0, Math.sin(t)).applyEuler(new THREE.Euler(tx + 0.7, 0, tz)); dot(_ex.x, _ex.y, _ex.z, a, 0.2, rnd(1.4, 1.8)); } round(26, 0.42, b, 0.16); }
+      else if (kind === 'willow') { for (let i = 0; i < 72; i++) { const y = rnd(-0.3, 1), t = i * 2.4, q = Math.sqrt(1 - y * y), w = v * rnd(0.55, 1); ember(p, Math.cos(t) * q * w, y * w, Math.sin(t) * q * w, i % 3 ? 0xffb728 : 0xffe9a0, 0.16, rnd(2, 2.9), 2.3, 2); } }
+      else {                                             // a smiley, of course
+        const Y = 0xffcf1f; for (let i = 0; i < 38; i++) { const t = i / 38 * 6.283; dot(Math.cos(t), Math.sin(t), 0, Y, 0.21, 2); }
+        [-0.34, 0.34].forEach(x => { for (let i = 0; i < 6; i++) dot(x + 0.07 * Math.cos(i * 1.05), 0.3 + 0.13 * Math.sin(i * 1.05), 0, Y, 0.18, 2); });
+        for (let i = 0; i < 15; i++) { const t = Math.PI * (1.14 + 0.72 * i / 14); dot(0.58 * Math.cos(t), 0.58 * Math.sin(t), 0, Y, 0.2, 2); }
+      }
+      if (!calmMotion) { const f = flares[flareAt]; flareAt = (flareAt + 1) % flares.length; f.position.copy(p); f.material.color.setHex(kind === 'willow' || kind === 'smiley' ? 0xffb728 : a); f.scale.setScalar(r * 3.2); f.userData.k = 1; f.visible = true; }
+      const q = fireVol(); if (q) { noise(0.5, { filter: 'lowpass', freq: 260, freqTo: 60, gain: 0.8 * q }); noise(0.8, { filter: 'highpass', freq: 3200, gain: 0.1 * q, when: 0.15 }); }
+    }
+    function launchShell() {
+      let nx, ny, i = 0; do { nx = rnd(-0.88, 0.88); ny = rnd(0.24, 0.86); } while (++i < 12 && Math.abs(nx * view.hw) < 2.5 && ny * view.hh < 3.6);     // up in the open sky, not behind the face
+      const z = rnd(-14, -8), to = screenAt(nx, ny, z, new THREE.Vector3()), k = Math.random();
+      shells.push({ from: new THREE.Vector3(to.x * rnd(0.75, 0.95), GROUND_Y, z), to, t: 0, len: rnd(0.8, 1.2), kind: k < 0.42 ? 'ball' : k < 0.66 ? 'ring' : k < 0.88 ? 'willow' : 'smiley', r: rnd(2.3, 3.5) });
+      const q = fireVol(); if (q) tone(480, 0.9, { to: 1500, gain: 0.07 * q });
+    }
+    function updateFireworks(dt) {
+      if (party.mode === 'day' && (nextShell -= dt) < 0) {
+        const t = show ? show.t : 1e9; launchShell();
+        nextShell = (t < 45 ? rnd(0.22, 0.6) : t < 120 ? rnd(0.7, 1.5) : rnd(1.3, 3.2)) * (calmMotion ? 2.5 : 1);
+      }
+      for (let i = shells.length - 1; i >= 0; i--) {
+        const h = shells[i]; h.t += dt / h.len; const k = Math.min(1, h.t); _ex.copy(h.from).lerp(h.to, 1 - (1 - k) * (1 - k));
+        ember(_ex, rnd(-0.2, 0.2), rnd(-1.4, -0.4), 0, 0xffd98a, 0.13, 0.4, 0, 1);
+        if (h.t >= 1) { burst(h.to, h.kind, h.r); shells.splice(i, 1); }
+      }
+      let n = 0;
+      for (const e of embers) {
+        if (e.life <= 0) continue;
+        e.life -= dt; if (e.life <= 0) continue;
+        e.v.multiplyScalar(Math.max(0, 1 - e.drag * dt)); e.v.y -= e.g * dt; e.p.addScaledVector(e.v, dt);
+        const l = e.v.length(), w = e.size * Math.min(1, e.life / e.max * 2.2);
+        _eq.setFromUnitVectors(_up, l > 0.01 ? _eu.copy(e.v).multiplyScalar(1 / l) : _up); emberMesh.setMatrixAt(n, _em.compose(e.p, _eq, _es.set(w, w * (1 + Math.min(3, l * 0.55)), w))); emberMesh.setColorAt(n++, e.col);
+      }
+      emberMesh.count = n; if (n) { emberMesh.instanceMatrix.needsUpdate = true; emberMesh.instanceColor.needsUpdate = true; }
+      for (const f of flares) if (f.visible) { f.userData.k -= dt * 1.7; f.visible = f.userData.k > 0; f.material.opacity = Math.max(0, f.userData.k) * (0.12 + 0.5 * nightAmt); }
+    }
+
+    // midnight! Rockets leave the presents in waves while the sky fills with fireworks
+    function ringIn() {
+      show = { t: 0, rockets: [] }; nextShell = 0.4;
+      if (season === 'winter') [0.5, 3.8, 7.4, 11].forEach(t => gifts.forEach((g, i) => show.rockets.push({ t: t + i * 0.5, g })));
+      lastAction = 'celebrate'; action = { type: 'celebrate', dur: DUR.celebrate, t: 0 }; hintEl.classList.add('gone');
+      screenBurst(5, 4); showMilestone(0, 12, 'Happy New Year!', party.year); fanfareSfx(3); burstConfetti(110); releaseBalloons(20);
+      [1200, 2600].forEach(ms => setTimeout(() => burstConfetti(50), ms));
+    }
+    function updateShow(dt) {
+      if (!show) return;
+      show.t += dt; if (show.t > 150) { show = null; return; }
+      if (!show.rockets.length) return;
+      const winter = season === 'winter';
+      for (const r of show.rockets) if (winter && show.t > r.t - 0.35) r.g.want = 1;                       // lids up first
+      show.rockets = show.rockets.filter(r => { if (show.t < r.t) return true; if (winter) launchRocket(r.g, true); return false; });
+      if (!show.rockets.length) setTimeout(() => gifts.forEach(g => { if (g !== openGift) g.want = 0; }), 900);
+    }
+    function updateNewYear(dt, now) {
+      const was = party; party = partyNow();
+      if (party.mode !== was.mode) { getDressed(); lastCount = -1; if (was.mode === 'eve' && party.mode === 'day') ringIn(); else if (!party.mode) show = null; }
+      sign.visible = !!party.mode;
+      if (party.mode === 'eve') {
+        const n = Math.ceil(party.left / 1000);
+        if (n !== lastCount) {
+          lastCount = n; setSign(countText(n));
+          if (n <= 10) { wash(n % 2 ? '#ffd23f' : '#ff5a7a', 0.5); tone(n > 3 ? 880 : 1175, 0.16, { type: 'triangle', gain: 0.45 }); signSlots.forEach(m => { m.userData.hop = 1; }); }
+          else if (n <= 60 && n % 5 === 0) { wash(['#ffd23f', '#4fe0c0', '#ff5a7a', '#7a9df0'][n / 5 % 4], 0.34); tone(660, 0.12, { type: 'triangle', gain: 0.22 }); }
+        }
+      } else if (party.mode === 'day') setSign(String(party.year));
+      if (sign.visible) {
+        const u = sign.userData; sign.position.y = u.y + (u.floats ? Math.sin(now * 1.3) * 0.035 : 0); signGlow.material.opacity = 0.05 + 0.4 * nightAmt;
+        const last = party.mode === 'eve' && lastCount <= 10;
+        for (const m of signSlots) { const v = m.userData; v.hop = Math.max(0, v.hop - dt * (last ? 2.2 : 4.5)); m.position.y = Math.sin(v.hop * Math.PI) * 0.35; m.scale.setScalar(last ? 1 + 0.3 * v.hop * v.hop : 1); }
+      }
+      updateShow(dt); updateFireworks(dt);
     }
 
     // ---- tap vs. pan input ----
@@ -2207,8 +2412,9 @@
       smile.visible = true; smile.scale.set(1, 1, 1);
       oMouth.visible = false; oMouth.scale.set(1, 1, 1);
       tongue.visible = false; tongue.position.set(TONGUE.x, TONGUE.y, TONGUE.z);
-      cheeks.visible = true; beanie.visible = season === 'autumn';
-      for (const b of brows) b.visible = true;
+      cheeks.visible = true; beanie.visible = season === 'autumn' && !party.mode;
+      if (partyWear) partyWear.visible = !!party.mode;
+      for (const b of brows) b.visible = !party.mode;              // the year on the glasses stands where they'd be
       setBrows(Math.sin(now * 0.8) * 0.02, Math.sin(now * 0.8 + 0.6) * 0.02, 0);
       for (const e of eyes) {
         e.visible = true;                 // ensure the smiley's eyes return after the leaf form
@@ -2253,7 +2459,7 @@
             head.visible = false; leaf.visible = true;
             for (const e of eyes) e.visible = false;
             for (const b of brows) b.visible = false;
-            cheeks.visible = false; beanie.visible = false;
+            cheeks.visible = false; beanie.visible = false; if (partyWear) partyWear.visible = false;
             smile.visible = false; oMouth.visible = false; tongue.visible = false;
             const lt = (t - 0.16) / 0.70;
             let env = 1;
@@ -2393,10 +2599,11 @@
       smiley.updateMatrixWorld(true);
       const big = Math.max(smiley.scale.x, smiley.scale.y, smiley.scale.z);
       _probe[0].p.copy(smiley.position); _probe[0].r = 2.25 * big;
-      hatProbe.getWorldPosition(_probe[1].p); _probe[1].r = season === 'summer' ? 0 : 1.6 * big;
+      hatProbe.getWorldPosition(_probe[1].p); _probe[1].r = season === 'summer' && !party.mode ? 0 : 1.6 * big;
       updateWind(dt, now);
       updateGifts(dt, now);
       updateRockets(dt, now);
+      updateNewYear(dt, now);
       for (const p of HERO[season]) {
         keepClear(p, dt);
         if (p.userData.sway) p.rotation.z = Math.sin(now * 1.1 + p.userData.side) * 0.035;
@@ -2602,6 +2809,7 @@
         p.userData.home.y = GROUND_Y + groundHeight(p.userData.home.x, p.userData.home.z) - 0.02;
         p.scale.setScalar(at(3)); p.position.copy(p.userData.home); p.rotation.y = -p.userData.side * 0.22;
       }
+      placeSign();
       if (!placed) { placed = true; for (const m of AMBIENT) spawnAmbient(m, true); }
     }
     let placed = false;
