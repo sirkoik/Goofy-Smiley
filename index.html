@@ -38,6 +38,11 @@
   }
   #hint.gone { opacity: 0; }
   .counting #hint { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 52px); }   /* the countdown stands where it usually is */
+  #unit {
+    position: fixed; left: 50%; transform: translate(-50%, -100%); padding: 5px 13px 6px; border-radius: 99px;
+    background: rgba(24,30,84,.78); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.1; white-space: nowrap; opacity: 0;
+    pointer-events: none; user-select: none; -webkit-user-select: none;
+  }
   #counter {
     position: fixed; top: env(safe-area-inset-top, 14px); left: 0; right: 0;
     text-align: center; color: #ffffff; opacity: .85;
@@ -229,12 +234,13 @@
   </div>
   <div id="milestone"></div>
   <div id="hint">👆 tap or drag the face!</div>
+  <div id="unit" aria-live="polite"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
   (function () {
     const canvas = document.getElementById('scene');
-    const hintEl = document.getElementById('hint');
+    const hintEl = document.getElementById('hint'), unitEl = document.getElementById('unit');
     const counterEl = document.getElementById('counter');
     const flashEl = document.getElementById('flash');
     const milestoneEl = document.getElementById('milestone');
@@ -597,16 +603,19 @@
       confetti.push(m);
     }
     const XMAS = [];                       // little Christmas shapes, made further down: { geo, star }
-    let xmasBag = [];                      // dealt out like cards, so there's always an even mix
-    const nextShape = () => { if (!xmasBag.length) xmasBag = XMAS.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(k => k[1]); return xmasBag.pop(); };
-    // turn a piece into a Christmas shape of this size, or (size 0) into paper, or a maple leaf in fall
+    const NEWYEAR = [];                    // and what replaces them on New Year's Eve and Day, whatever the season
+    let bag = [], bagOf = null;            // dealt out like cards, so there's always an even mix
+    const nextShape = () => { const deck = party.mode ? NEWYEAR : XMAS; if (!bag.length || bagOf !== deck) { bagOf = deck; bag = deck.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(k => k[1]); } return bag.pop(); };
+    // turn a piece into a holiday shape of this size, or (size 0) into paper, or a maple leaf in fall
     function dress(m, size) {
       const u = m.userData, kind = size && nextShape();
-      u.g = 12; u.drag = 0; u.size = size || 1; m.scale.setScalar(u.size);
+      u.g = 12; u.drag = 0; u.fizz = !!(kind && kind.fizz); u.size = size ? size * (party.mode ? 1.2 : 1) : 1; m.scale.setScalar(u.size);
       if (kind) {
         m.geometry = kind.geo; m.material = noteMat;
         m.rotation.set(rnd(-0.4, 0.4), rnd(-0.6, 0.6), rnd(-0.6, 0.6)); u.spin.set(rnd(-0.5, 0.5), rnd(-1.2, 1.2), rnd(-3, 3));   // keep facing us, so you can tell what it is
-        if (kind.star && !u.halo) { u.halo = glowSprite(0xffc940, 2.3, 0.9); u.halo.material.blending = THREE.NormalBlending; u.halo.position.z = -0.1; m.add(u.halo); }
+        if (kind.twirl) { u.spin.set(rnd(-0.5, 0.5), rnd(5, 9) * (Math.random() < 0.5 ? -1 : 1), rnd(-0.9, 0.9)); u.g = 7; u.drag = 0.7; }     // streamers spiral down
+        if (kind.star && !u.halo) { u.halo = glowSprite(0xffc940, 2.3, 0.9); u.halo.material.blending = THREE.NormalBlending; m.add(u.halo); }
+        if (kind.star) { u.halo.position.set(0, kind.tip || 0, -0.1); u.halo.material.opacity = 0.9; }
       } else {
         m.geometry = season === 'autumn' ? confettiLeafGeo : CONFETTI_GEOS[(Math.random() * CONFETTI_GEOS.length) | 0];
         m.material = u.paper; u.paper.color.setHex(confettiColors[(Math.random() * confettiColors.length) | 0]);
@@ -620,7 +629,7 @@
       for (const m of confetti) {
         if (spawned >= n) break;
         if (m.userData.life > 0) continue;
-        dress(m, season === 'winter' ? (from ? 0.26 : rnd(0.36, 0.46)) : 0);
+        dress(m, season === 'winter' || party.mode ? (from ? 0.26 : rnd(0.36, 0.46)) : 0);
         m.position.set((Math.random() - 0.5) * 1.5, 0.5 + Math.random(), 2.3);
         m.userData.vel.set((Math.random() - 0.5) * 6, 4 + Math.random() * 4, (Math.random() - 0.5) * 3);
         if (from) { m.position.copy(from); m.userData.vel.set((Math.random() - 0.5) * 2.6, 2.6 + Math.random() * 2, 0.3 + Math.random()); }
@@ -1101,6 +1110,48 @@
       [-0.15, 0, 0.15].forEach(z => k.add(box(0.74, 0.06, 0.12), R, -0.1, 0.02, z)); k.add(box(0.26, 0.24, 0.24), 0x17a052, -0.18, 0.17, 0).add(box(0.06, 0.25, 0.25), 0xffe08a, -0.18, 0.17, 0).add(ico(0.06, 0), 0xffe08a, -0.18, 0.32, 0); done(k);
       _seed = seed;
     })();
+    // ---- New Year's confetti: sparklers, champagne glasses, firework rockets, and gold and silver streamers ----
+    function makeNewYearConfetti() {
+      const seed = _seed, W = 0xffffff, GLASS = 0xb9d8f6, GOLD = 0xffc52e, cyl = (a, b, h, n, open) => new THREE.CylinderGeometry(a, b, h, n || 8, 1, !!open), cone = (r, h, n) => new THREE.ConeGeometry(r, h, n || 5);
+      const done = (k, times, o) => { const kind = Object.assign({ geo: litMesh(k).geometry }, o); while (times--) NEWYEAR.push(kind); };
+      // sparkler: a wire with a ball of sparks at its tip (it spits more as it flies, see the confetti physics)
+      let k = kit().add(cyl(0.022, 0.022, 0.5, 5), 0x7b8194, 0, -0.32).add(cyl(0.04, 0.04, 0.3, 6), 0x565b6b, 0, 0.06).add(ico(0.1, 0), 0xfffbe0, 0, 0.26);
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * Math.PI * 2, len = i % 2 ? 0.2 : 0.36, o = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(i % 3 * 0.5 - 0.5, 0, a)).setPosition(0, 0.26, 0);
+        k.add(cone(0.034, len, 4), i % 2 ? 0xfff0a0 : [0xffb01e, 0xff8a1e, 0xffd23f][i / 2 % 3], 0, len / 2 + 0.06, 0, { parent: o });
+      }
+      done(k, 2, { star: true, tip: 0.26, fizz: true });
+      // champagne: one flute, and two saying cheers
+      const flute = (k, o) => {
+        const add = (geo, c, x, y, z) => k.add(geo, c, x, y, z, { parent: o });
+        add(cyl(0.06, 0.2, 0.05, 10), GLASS, 0, -0.5); add(cyl(0.03, 0.03, 0.32, 6), GLASS, 0, -0.34); add(cyl(0.17, 0.04, 0.16, 10), 0xf2a81c, 0, -0.12); add(cyl(0.22, 0.17, 0.34, 10), GOLD, 0, 0.13);
+        add(cyl(0.225, 0.22, 0.06, 10), 0xfffbe8, 0, 0.33); add(cyl(0.235, 0.225, 0.13, 10, true), GLASS, 0, 0.42);
+        [[-0.07, 0.02], [0.06, 0.1], [-0.03, 0.18], [0.08, 0.24], [0.01, -0.06]].forEach(([x, y]) => [-1, 1].forEach(z => add(ico(0.026, 0), 0xfff8d8, x, y, z * (0.17 + (y + 0.1) * 0.13))));
+      };
+      k = kit(); flute(k); [[-0.09, 0.57, 0.034], [0.07, 0.65, 0.04], [-0.02, 0.76, 0.028]].forEach(([x, y, r]) => k.add(ico(r, 0), GOLD, x, y)); done(k, 1);
+      k = kit(); [-1, 1].forEach(q => flute(k, new THREE.Matrix4().makeRotationZ(-q * 0.3).scale(new THREE.Vector3(0.88, 0.88, 0.88)).setPosition(q * 0.32, -0.05, 0)));
+      for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.5, o = new THREE.Matrix4().makeRotationZ(-a).setPosition(0, 0.42, 0); k.add(cone(0.035, 0.18, 4), i % 2 ? 0xff8a1e : GOLD, 0, 0.2, 0, { parent: o }); } done(k, 1);
+      // firework rocket: a banded tube on a stick, with its fuse lit
+      [[0x2f49d8, GOLD, 0xff2f76], [0xff2f76, 0xdfe6f2, 0x6a35c9]].forEach(([a, b, nose]) => {
+        k = kit().add(new THREE.BoxGeometry(0.045, 0.95, 0.045), 0xa9713a, 0.13, -0.2, -0.1);
+        for (let i = 0; i < 5; i++) k.add(cyl(0.15, 0.15, 0.1, 9), i % 2 ? b : a, 0, -0.08 + i * 0.1, 0);
+        k.add(cone(0.22, 0.3, 9), nose, 0, 0.52).add(cone(0.1, 0.3, 6), 0xff8a1e, 0, -0.27, 0, { rx: Math.PI }).add(cone(0.055, 0.2, 5), 0xfff0a0, 0, -0.21, 0.05, { rx: Math.PI }); done(k, 1);
+      });
+      // streamers: foil ribbon, bright on one side and darker on the other. at(t) gives a point along it, which way its width runs, and which way it faces.
+      const ribbon = (n, at, bright, dark) => {
+        k = kit();
+        [1, -1].forEach(side => {
+          const P = [], put = (q, e) => P.push(...[0, 1, 2].map(i => q.p[i] + q.w[i] * e + q.n[i] * side * 0.008));
+          for (let i = 0; i < n; i++) { const a = at(i / n), b = at((i + 1) / n); [[a, -1], [a, side], [b, side === 1 ? 1 : -1], [a, side === 1 ? -1 : 1], [b, 1], [b, -1]].forEach(([q, e]) => put(q, e)); }
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); k.add(g, side === 1 ? bright : dark, 0, 0, 0, { vary: 0.16 });
+        }); done(k, 1, { twirl: true });
+      };
+      [[0xffcb2e, 0xc07f0c], [0xccd5e4, 0x7a869f]].forEach(([bright, dark]) => {
+        ribbon(30, t => { const a = t * Math.PI * 7, r = 0.2 - t * 0.07; return { p: [Math.cos(a) * r, 0.62 - t * 1.24, Math.sin(a) * r], w: [0, 0.06, 0], n: [Math.cos(a), 0, Math.sin(a)] }; }, bright, dark);                  // a curl
+        ribbon(18, t => { const a = t * Math.PI * 3, x = Math.sin(t * 7) * 0.13; return { p: [x, 0.66 - t * 1.32, 0], w: [Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1], n: [-Math.sin(a), 0, Math.cos(a)] }; }, bright, dark);   // a twist
+      });
+      _seed = seed;
+    }
     // ---- the rocket: candy stripes, a Santa hat for a nose, green fins ----
     function makeRocket() {
       const seed = _seed, g = new THREE.Group(), k = kit(), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 12), R = 0xe0283a;
@@ -1134,9 +1185,10 @@
     function glyphShapes(ch) {
       const trace = (o, pts) => { pts.forEach(([x, y], i) => o[i ? 'lineTo' : 'moveTo'](x, y)); o.closePath(); return o; };
       if (ch === ':') return [0.7, 3.1].map(y => trace(new THREE.Shape(), [[0.2, y], [0.9, y], [1.1, y + 0.2], [1.1, y + 1], [0.9, y + 1.2], [0.2, y + 1.2], [0, y + 1], [0, y + 0.2]]));
+      if (ch === ',') return [trace(new THREE.Shape(), [[-0.35, -0.3], [0.1, -0.3], [1.1, 0.95], [1.1, 1.7], [0.9, 1.9], [0.2, 1.9], [0, 1.7], [0, 1], [0.2, 0.8], [0.4, 0.8]])];
       const [out, ...holes] = GLYPHS[ch], shape = trace(new THREE.Shape(), out); holes.forEach(h => shape.holes.push(trace(new THREE.Path(), h))); return [shape];
     }
-    const glyphWidth = ch => ch === ':' ? 1.1 : 3;
+    const glyphWidth = ch => ch === ':' || ch === ',' ? 1.1 : 3;
     // what the smiley wears: a paper cone hat, and glasses with the year standing on the rims
     function makePartyWear(year) {
       const seed = _seed, g = new THREE.Group(), BLUE = 0x3a3fd4, PINK = 0xff2f76, GOLD = 0xffc928;
@@ -1502,6 +1554,7 @@
       const s = season, on = !!party.mode;
       if (on && (!partyWear || partyWear.userData.year !== party.year)) { if (partyWear) smiley.remove(partyWear); partyWear = makePartyWear(party.year); partyWear.userData.year = party.year; }
       santaHat.visible = s === 'winter' && !on; sunglasses.visible = s === 'summer' && !on; beanie.visible = s === 'autumn' && !on; flowerAcc.visible = s === 'spring' && !on;
+      if (on && !NEWYEAR.length) makeNewYearConfetti();
       if (partyWear) partyWear.visible = on;
       document.body.classList.toggle('counting', on);
       hatProbe.position.set(s === 'winter' && !on ? 0.65 : 0, s === 'summer' && !on ? 0 : 1.9, 0);
@@ -1864,7 +1917,11 @@
       spring: ['Bloom party!', 'Petal power!', 'Spring fling!', 'So fresh!', 'Bee happy!', 'Blossom bash!'],
       summer: ['Beach party!', "Surf's up!", 'Sunny vibes!', 'Making waves!', 'Hot streak!', 'Splash zone!'],
       autumn: ['Leaf it up!', 'Fall fest!', 'Cozy vibes!', 'Harvest hype!', 'Spice it up!', 'Crisp & cool!'],
-      winter: ['Winter wonderland!', 'Snow much fun!', 'Frosty fiesta!', 'Sleigh all day!', 'Chill thrill!', 'Ho ho whoa!']
+      winter: ['Winter wonderland!', 'Snow much fun!', 'Frosty fiesta!', 'Sleigh all day!', 'Chill thrill!', 'Ho ho whoa!'],
+      // these take over on New Year's Eve and Day: the first list on both, then one for each day
+      newyear: ['Silvester Sport!', 'Champagne Clicker!', 'Pop the Bubbly!', 'Sparkler Time!', 'Party Hat Hero!'],
+      eve: ['Year-end Goof!', 'Countdown Clown!', 'Out with a Bang!', 'See You Next Year!'],
+      day: ['A Goofy Start to the Year!', 'New Year, New Goof!', 'Resolution: Get Goofier!', 'Fresh Year, Same Goof!']
     };
     // soft colored washes: at most ~2.5 a second, and none for people who ask for reduced motion
     function wash(color, peak) {
@@ -1883,7 +1940,7 @@
       })();
     }
     function showMilestone(n, tier, forced, pill) {
-      const pool = tier >= 3 ? BIG_MESSAGES : (SEASON_MESSAGES[season] || MESSAGES);
+      const pool = tier >= 3 ? BIG_MESSAGES : party.mode ? SEASON_MESSAGES.newyear.concat(SEASON_MESSAGES[party.mode]) : (SEASON_MESSAGES[season] || MESSAGES);
       const msg = forced || pool[(Math.random() * pool.length) | 0];
       milestoneEl.innerHTML = msg + '<br><span class="ms-num">' + (pill || n + ' taps') + '</span>';
       milestoneEl.style.color = tier >= 3 ? '#ffe98a' : '#ffffff';
@@ -2107,15 +2164,15 @@
       g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return signGeos[ch] = g;
     }
     const sign = new THREE.Group(), signGlow = glowSprite(0xffb52e, 1, 0); sign.visible = false; scene.add(sign);
-    signGlow.position.set(0, 2.5, -1.5); sign.add(signGlow); sign.userData = { text: '', units: 1, floats: false };
-    const signSlots = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), signMat); m.castShadow = true; m.visible = false; m.userData = { ch: '', hop: 0 }; sign.add(m); return m; });
-    function setSign(text) {
+    signGlow.position.set(0, 2.5, -1.5); sign.add(signGlow); sign.userData = { text: '', units: 1, floats: false, w: 0, lo: 0, hi: 0 };
+    const signSlots = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), signMat); m.castShadow = true; m.visible = false; m.userData = { ch: '', hop: 0 }; sign.add(m); return m; });
+    function setSign(text, racing) {                     // racing: the last three digits change too fast to hop
       const u = sign.userData; if (text === u.text) return;
-      const refit = text.length !== u.text.length, gap = 0.6; let x = 0; for (const ch of text) x += glyphWidth(ch) + gap;
-      u.text = text; u.units = x - gap; x = -u.units / 2;
+      const gap = 0.6; let x = -gap; for (const ch of text) x += glyphWidth(ch) + gap;
+      const refit = x !== u.units; u.text = text; u.units = x; x = -x / 2;
       signSlots.forEach((m, i) => {
         const ch = text[i]; m.visible = !!ch; if (!ch) { m.userData.ch = ''; return; }
-        if (m.userData.ch !== ch) { m.userData.ch = ch; m.userData.hop = 1; m.geometry = signGeo(ch); }
+        if (m.userData.ch !== ch) { m.userData.ch = ch; if (!racing || i < text.length - 4) m.userData.hop = 1; m.geometry = signGeo(ch); }
         m.position.x = x + glyphWidth(ch) / 2; x += glyphWidth(ch) + gap;
       });
       if (refit) placeSign();
@@ -2127,9 +2184,27 @@
       const front = _gp.set(home.x, GROUND_Y, home.z + 1.25 * tree.scale.x).project(camera).y;
       if (!wide) tall = Math.min(tall, Math.max(0.055, (front - low) / 2));                             // stay below the presents
       groundAt(0, low, _gp); const z = Math.max(4.6, _gp.z); u.floats = z > _gp.z + 0.05; screenAt(0, low, z, sign.position); u.y = sign.position.y;
-      const screenH = 2 * view.t * _gp.copy(sign.position).applyMatrix4(camera.matrixWorldInverse).z * -1;
-      sign.scale.setScalar(Math.min(tall * screenH / 5, 0.9 * screenH * view.aspect / u.units)); signGlow.scale.set(u.units * 1.9, 13, 1);
+      const room = view.aspect > 0.6 ? Math.abs(_gp.set(-1.3, 0, 0.9).multiplyScalar(tree.scale.x).applyAxisAngle(_up, tree.rotation.y).add(home).project(camera).x) : 0.9;      // and between the props
+      const screenH = 2 * view.t * _gp.copy(sign.position).applyMatrix4(camera.matrixWorldInverse).z * -1, size = Math.min(tall * screenH / 5, room * screenH * view.aspect / u.units);
+      sign.scale.setScalar(size); signGlow.scale.set(u.units * 1.9, 13, 1);
+      u.w = size * u.units / (screenH * view.aspect); u.lo = low; u.hi = low + 10 * size / screenH;       // where it is on the screen, for taps
+      unitEl.style.top = (1 - u.hi) / 2 * (canvas.clientHeight || window.innerHeight) - 15 + 'px';
     }
+    // tap it to count in seconds, then milliseconds, then hours, minutes and seconds again
+    const UNITS = ['time left', 'seconds left', 'milliseconds left']; let countMode = 0;
+    function onSign(x, y) {
+      const u = sign.userData, w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight, nx = x / w * 2 - 1, ny = 1 - y / h * 2;
+      return party.mode === 'eve' && Math.abs(nx) < u.w + 24 / w && ny > u.lo - 28 / h && ny < u.hi + 20 / h;
+    }
+    function nextUnit() {
+      if (party.mode !== 'eve') return;
+      countMode = (countMode + 1) % 3; signSlots.forEach(m => { m.userData.hop = 1; });
+      tone([784, 988, 1319][countMode], 0.12, { type: 'triangle', gain: 0.3 });
+      unitEl.textContent = UNITS[countMode]; unitEl.getAnimations().forEach(a => a.cancel());
+      unitEl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], 2200);
+    }
+    const commas = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+    const countLeft = ms => { const n = Math.ceil(ms / 1000); return countMode === 2 ? (ms < 1000 ? String(ms).padStart(3, '0') : commas(ms)) : countMode ? commas(n) : countText(n); };
     const countText = n => { const h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, two = v => String(v).padStart(2, '0'); return h ? h + ':' + two(m) + ':' + two(n % 60) : n >= 60 ? m + ':' + two(n % 60) : String(n); };
 
     // the fireworks: low-poly sparks that stretch the way they fly, all in one mesh
@@ -2209,9 +2284,9 @@
       if (party.mode !== was.mode) { getDressed(); lastCount = -1; if (was.mode === 'eve' && party.mode === 'day') ringIn(); else if (!party.mode) show = null; }
       sign.visible = !!party.mode;
       if (party.mode === 'eve') {
-        const n = Math.ceil(party.left / 1000);
+        const n = Math.ceil(party.left / 1000); setSign(countLeft(party.left), countMode === 2);
         if (n !== lastCount) {
-          lastCount = n; setSign(countText(n));
+          lastCount = n;
           if (n <= 10) { wash(n % 2 ? '#ffd23f' : '#ff5a7a', 0.5); tone(n > 3 ? 880 : 1175, 0.16, { type: 'triangle', gain: 0.45 }); signSlots.forEach(m => { m.userData.hop = 1; }); }
           else if (n <= 60 && n % 5 === 0) { wash(['#ffd23f', '#4fe0c0', '#ff5a7a', '#7a9df0'][n / 5 % 4], 0.34); tone(660, 0.12, { type: 'triangle', gain: 0.22 }); }
         }
@@ -2226,7 +2301,7 @@
 
     // ---- tap vs. pan input ----
     const pan = {
-      down: false, active: false, pointerId: null, gift: null,
+      down: false, active: false, pointerId: null, gift: null, sign: false,
       sx: 0, sy: 0,            // press-start client position
       x: 0, y: 0,              // pointer as -1..1 from screen center
       vx: 0, vy: 0,            // smoothed normalized velocity (/sec)
@@ -2267,7 +2342,7 @@
       pan.vx = pan.vy = 0; pan.lastDir = 0;
       const p = normPos(e.clientX, e.clientY); pan.x = p.x; pan.y = p.y;
       const g = giftAt(e.clientX, e.clientY);
-      hold = g && !g.want ? { g, t: performance.now() } : null; pan.gift = g && g.want ? g : null;
+      hold = g && !g.want ? { g, t: performance.now() } : null; pan.gift = g && g.want ? g : null; pan.sign = !g && onSign(e.clientX, e.clientY);
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     }
 
@@ -2303,7 +2378,7 @@
       try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       if (hold && performance.now() - hold.t > HOLD_MS) { popGift(hold.g); return; }   // held long enough, but between frames
       hold = null;
-      if (!pan.active) { if (pan.gift) { if (pan.gift.want) shutGift(pan.gift); } else poke(); return; }   // no real movement -> it was a tap (on an open present: close it)
+      if (!pan.active) { if (pan.gift) { if (pan.gift.want) shutGift(pan.gift); } else if (pan.sign) nextUnit(); else poke(); return; }   // no real movement -> it was a tap (on an open present: close it; on the countdown: change its units)
       releasePan();
     }
 
@@ -2620,6 +2695,10 @@
         m.rotation.x += m.userData.spin.x * dt;
         m.rotation.y += m.userData.spin.y * dt;
         m.rotation.z += m.userData.spin.z * dt;
+        if (m.userData.fizz) {                             // a lit sparkler flickers and spits sparks
+          if (!calmMotion) m.userData.halo.material.opacity = 0.75 + 0.2 * Math.sin(now * 24 + m.id);
+          if (Math.random() < dt * (calmMotion ? 5 : 16)) { m.localToWorld(_gp.set(0, 0.26, 0)); ember(_gp, rnd(-1.7, 1.7), rnd(-0.9, 1.9), rnd(-0.6, 0.6), Math.random() < 0.5 ? 0xffb728 : 0xfff0b0, 0.055, rnd(0.25, 0.5), 3, 1.5); }
+        }
         if (m.userData.life <= 0) m.visible = false;
       }
 
